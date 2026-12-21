@@ -1,4 +1,5 @@
 import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
+import { linkedinProfile } from "./linkedin";
 import { emailDomain } from "./recruiter-checks";
 
 export type CandidateDetails = {
@@ -51,12 +52,6 @@ export function checkCandidate(details: CandidateDetails): CandidateProblems {
   if (!Object.values(details.shares).some(Boolean)) problems.shares = "Choose at least one way for recruiters to reach you.";
   if (!details.agreed) problems.agreed = "Agree to this before your profile can be shown.";
   return problems;
-}
-
-/** Rebuilds the link from the profile name, so nothing else in the text can become a link. */
-export function linkedinProfile(value: string): string | undefined {
-  const match = value.trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([\w%-]+)\/?(?:\?.*)?$/i);
-  return match ? `https://www.linkedin.com/in/${match[1]}` : undefined;
 }
 
 /** Resume lines can hold contact details too, and matching quotes those lines to recruiters. */

@@ -13,7 +13,7 @@ export default function Page() {
             <h2>Recruiter</h2>
             <p className="sample-line">Strong <mark>Selenium</mark> and <mark>Java</mark>, 3 to 6 years</p>
             <p>Post a job, see the people who fit it, and contact them directly.</p>
-            <span>Needs your official company email</span>
+            <span>Needs LinkedIn or a company email</span>
           </Link>
           <Link href="/candidate" className="side side-candidate">
             <h2>Candidate</h2>

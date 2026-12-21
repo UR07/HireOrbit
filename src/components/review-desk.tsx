@@ -11,6 +11,8 @@ type Entry = RecruiterDetails & {
   status: RecruiterStatus;
   note: string | null;
   submittedAt: string;
+  emailConfirmed: boolean;
+  linkedinAccount: { name: string | null; picture: string | null } | null;
   reports: { reason: "money" | "fake" | "other"; note: string | null }[];
 };
 
@@ -47,7 +49,7 @@ function Queue() {
   return (
     <main className="form-page">
       <h1>{entries ? (waiting.length ? `${waiting.length} waiting for you` : "Nothing to review") : "Loading"}</h1>
-      <p className="lead">Approve a company only when its name, website and registration all belong together.</p>
+      <p className="lead">Approve a company only when the person, website and registration all belong together.</p>
       {problem && <p className="field-problem" role="alert">{problem}</p>}
       <ul className="queue">{waiting.map((entry) => <ReviewCard key={entry.id} entry={entry} onDone={load} />)}</ul>
       {decided.length > 0 && (
@@ -86,7 +88,17 @@ function ReviewCard({ entry, onDone }: { entry: Entry; onDone: () => Promise<voi
       <h2>{entry.company} <small>{STATUS_NAMES[entry.status]}</small></h2>
       <dl>
         <div><dt>Person</dt><dd>{entry.name}, {entry.jobTitle}</dd></div>
-        <div><dt>Email</dt><dd>{entry.workEmail}, confirmed with a code</dd></div>
+        <div><dt>Email</dt><dd>{entry.workEmail}, {entry.emailConfirmed ? "confirmed" : "typed in, not confirmed"}</dd></div>
+        {entry.linkedinAccount && (
+          <div>
+            <dt>Signed in to LinkedIn as</dt>
+            <dd>
+              {entry.linkedinAccount.picture && <img className="account-photo" src={entry.linkedinAccount.picture} alt="" referrerPolicy="no-referrer" />}
+              {entry.linkedinAccount.name ?? "No name shared"}
+            </dd>
+          </div>
+        )}
+        {entry.linkedin && <div><dt>Profile link</dt><dd><a href={entry.linkedin} target="_blank" rel="noreferrer">Open LinkedIn profile</a></dd></div>}
         <div><dt>Website</dt><dd><a href={`https://${entry.website}`} target="_blank" rel="noreferrer">{entry.website}</a></dd></div>
         <div>
           <dt>Proof</dt>
@@ -98,6 +110,16 @@ function ReviewCard({ entry, onDone }: { entry: Entry; onDone: () => Promise<voi
         <div><dt>Hiring for</dt><dd>{entry.hiringFor === "own" ? "Own company" : "Agency clients"}</dd></div>
         {entry.note && <div><dt>Note</dt><dd>{entry.note}</dd></div>}
       </dl>
+      {entry.status === "review" && !entry.emailConfirmed && (
+        <div className="tip">
+          <h3>Before you approve</h3>
+          <ol className="steps">
+            <li>The name and photo above match the profile. Anyone can paste someone else's link.</li>
+            <li>The profile shows a current job at {entry.company}.</li>
+            <li>The profile has real history. A new, empty one is a warning sign.</li>
+          </ol>
+        </div>
+      )}
       {entry.reports.length > 0 && (
         <ul className="problems">
           {entry.reports.map((report, index) => <li key={index}><strong>{REASON_NAMES[report.reason]}</strong> {report.note}</li>)}

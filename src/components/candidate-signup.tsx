@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { buildProfile, checkCandidate, CONTACT_METHODS, detailsFrom, linkedinProfile, toStored, type CandidateDetails, type CandidateProblems } from "@/lib/accounts/candidate-profile";
+import { buildProfile, checkCandidate, CONTACT_METHODS, detailsFrom, toStored, type CandidateDetails, type CandidateProblems } from "@/lib/accounts/candidate-profile";
 import { callAccount } from "@/lib/accounts/client";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { CITY_NAMES } from "@/lib/matching/vocabulary";
 import { parseResume } from "@/lib/resume/parse-resume";
+import { linkedinProfile } from "@/lib/accounts/linkedin";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAccounts, useAction } from "./account-store";
 import { Field, focusFirstProblem } from "./field";

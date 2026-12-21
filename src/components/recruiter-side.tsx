@@ -22,11 +22,11 @@ export function RecruiterSide() {
         <h1>Reach people who fit the job</h1>
         <p className="lead">Candidates trust us with their future, so every recruiter is checked before seeing anyone.</p>
         <ol className="steps">
-          <li><strong>Official email.</strong> We send a code to your company address.</li>
-          <li><strong>Company proof.</strong> Your email, website and registration must agree.</li>
+          <li><strong>Who you are.</strong> Sign in with LinkedIn, or with your company email.</li>
+          <li><strong>Company proof.</strong> Your profile, website and registration must agree.</li>
           <li><strong>Human review.</strong> A person approves you. Then candidates appear.</li>
         </ol>
-        <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." workOnly />
+        <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." provider="linkedin_oidc" workOnly />
         <div className="tip">
           <h2>Just looking?</h2>
           <p>Try the matching with invented people. No sign in needed.</p>
@@ -35,9 +35,9 @@ export function RecruiterSide() {
       </main>
     );
   }
-  if (account.candidate) return <WrongSide title="This is a candidate account" message="Sign in with your official work email to recruit." />;
-  if (!account.recruiter && PUBLIC_MAIL.has(emailDomain(account.email) ?? "")) {
-    return <WrongSide title="Use your company email" message="Recruiters need an official work email, so Gmail and similar are not accepted." />;
+  if (account.candidate) return <WrongSide title="This is a candidate account" message="Sign in with another account to recruit." />;
+  if (!account.recruiter && !account.linkedin && PUBLIC_MAIL.has(emailDomain(account.email) ?? "")) {
+    return <WrongSide title="Use your company email" message="Recruiters sign in with LinkedIn or an official work email, not a personal one such as Gmail." />;
   }
   if (!account.recruiter || account.recruiter.status === "rejected") return <RecruiterSignup account={account} />;
   if (account.recruiter.status === "suspended") {

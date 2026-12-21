@@ -7,7 +7,7 @@ import { rankCandidates } from "@/lib/matching/rank";
 import { parseResume } from "@/lib/resume/parse-resume";
 
 const recruiter: RecruiterDetails = {
-  name: "Leela Menon", jobTitle: "HR Manager", company: "Tidepay Systems", website: "https://www.tidepay.example/careers", workEmail: "leela@tidepay.example",
+  name: "Leela Menon", jobTitle: "HR Manager", company: "Tidepay Systems", website: "https://www.tidepay.example/careers", workEmail: "leela@tidepay.example", linkedin: "",
   hiringFor: "own", proofKind: "gstin", proof: "27AAPFU0939F1ZV",
 };
 
@@ -27,6 +27,11 @@ describe("recruiter checks", () => {
 
   it.each(["", "leela", "a@b@tidepay.example", "leela@tidepay"])("refuses the incomplete email %j", (workEmail) => {
     expect(checkRecruiter({ ...recruiter, workEmail }).workEmail).toMatch(/full work email/);
+  });
+
+  it("needs a profile link from people who sign in with LinkedIn", () => {
+    expect(checkRecruiter(recruiter, true).linkedin).toMatch(/profile link/);
+    expect(checkRecruiter({ ...recruiter, linkedin: "linkedin.com/in/leela" }, true)).toEqual({});
   });
 
   it("refuses free pages as a company website", () => {

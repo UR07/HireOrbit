@@ -1,3 +1,5 @@
+import { linkedinProfile } from "./linkedin";
+
 /** Mailboxes anyone can open, so they say nothing about where a person works. */
 export const PUBLIC_MAIL = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "yahoo.in", "ymail.com", "outlook.com", "outlook.in", "hotmail.com", "live.com", "msn.com",
@@ -18,6 +20,8 @@ export type RecruiterDetails = {
   company: string;
   website: string;
   workEmail: string;
+  /** Their own profile. Needed when they sign in with LinkedIn. */
+  linkedin: string;
   hiringFor: "own" | "clients";
   proofKind: ProofKind;
   proof: string;
@@ -67,7 +71,7 @@ function isLinkedInCompany(value: string): boolean {
  * Automatic checks only filter out obvious fakes. Anyone can buy a domain, so a
  * recruiter who passes still needs a person to approve them.
  */
-export function checkRecruiter(details: RecruiterDetails): RecruiterProblems {
+export function checkRecruiter(details: RecruiterDetails, needsLinkedin = false): RecruiterProblems {
   const problems: RecruiterProblems = {};
   if (!details.name.trim()) problems.name = "Enter your full name.";
   if (!details.jobTitle.trim()) problems.jobTitle = "Enter your job title.";
@@ -81,6 +85,8 @@ export function checkRecruiter(details: RecruiterDetails): RecruiterProblems {
   if (!mail) problems.workEmail = "Enter your full work email address.";
   else if (PUBLIC_MAIL.has(mail)) problems.workEmail = "Use your official company email. Personal addresses such as Gmail are not accepted for recruiters.";
   else if (site && !problems.website && !within(mail, site) && !within(site, mail)) problems.workEmail = `This email does not belong to ${site}. Use an address at your company's website.`;
+
+  if ((needsLinkedin || details.linkedin.trim()) && !linkedinProfile(details.linkedin)) problems.linkedin = "Enter your profile link, such as linkedin.com/in/name.";
 
   if (details.proofKind === "gstin" && !isGstin(details.proof)) problems.proof = "This GSTIN is not valid. Check all 15 characters.";
   if (details.proofKind === "cin" && !isCin(details.proof)) problems.proof = "This CIN is not valid. Check all 21 characters.";

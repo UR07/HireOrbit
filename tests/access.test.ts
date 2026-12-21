@@ -68,7 +68,7 @@ describe("recruiter verification", () => {
   it("refuses a personal Google account made with a work address", async () => {
     await database.linkGoogle(leela, "leela@tidepay.example");
     database.signInMethod("oauth");
-    await expect(call(leela, "submit_recruiter", { details: company })).rejects.toThrow(/does not manage this Google account/);
+    await expect(call(leela, "submit_recruiter", { details: company })).rejects.toThrow(/with a code sent to your work email/);
   });
 
   it("stops an approved recruiter who comes back with a personal Google account", async () => {
@@ -76,9 +76,9 @@ describe("recruiter verification", () => {
     await joined();
     await database.linkGoogle(leela, "leela@tidepay.example");
     database.signInMethod("oauth");
-    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/does not manage this Google account/);
+    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/with a code sent to your work email/);
     database.signInMethod("password");
-    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/does not manage this Google account/);
+    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/with a code sent to your work email/);
   });
 
   it("lets a reviewer and a candidate use a personal Google account", async () => {
@@ -114,6 +114,32 @@ describe("recruiter verification", () => {
     expect((await call(leela, "my_account")).recruiter).toMatchObject({ status: "rejected", note: "GSTIN is another company" });
     await call(leela, "submit_recruiter", { details: company });
     expect((await call(admin, "review_queue"))[0]).toMatchObject({ status: "review", workEmail: "leela@tidepay.example" });
+  });
+});
+
+describe("recruiters who sign in with LinkedIn", () => {
+  const applied = { ...company, workEmail: "Meera@tidepay.example", linkedin: "https://www.linkedin.com/in/meera" };
+  let meera: string;
+  beforeEach(async () => {
+    meera = await database.addUser("meera@gmail.com");
+    await database.linkLinkedin(meera, "Meera Shah");
+    database.signInMethod("oauth");
+  });
+
+  it("show the reviewer who LinkedIn says they are, then can be approved", async () => {
+    await call(meera, "submit_recruiter", { details: applied });
+    expect((await call(admin, "review_queue"))[0]).toMatchObject({ workEmail: "meera@tidepay.example", emailConfirmed: false, linkedin: applied.linkedin, linkedinAccount: { name: "Meera Shah" } });
+    const job = await call(meera, "post_job", { title: "Tester", body: "Selenium" });
+    await expect(call(meera, "list_candidates", { job })).rejects.toThrow(/under review/);
+    await call(admin, "review_recruiter", { recruiter: meera, decision: "approved" });
+    expect(await call(meera, "list_candidates", { job })).toEqual([]);
+  });
+
+  it("still need a company address and a profile link", async () => {
+    await expect(call(meera, "submit_recruiter", { details: { ...applied, workEmail: "meera@gmail.com" } })).rejects.toThrow(/official company email/);
+    await expect(call(meera, "submit_recruiter", { details: { ...applied, workEmail: "meera@other.example" } })).rejects.toThrow(/does not belong/);
+    await expect(call(meera, "submit_recruiter", { details: { ...applied, linkedin: "" } })).rejects.toThrow(/LinkedIn profile/);
+    await expect(call(meera, "submit_recruiter", { details: { ...applied, linkedin: "javascript:alert(1)" } })).rejects.toThrow(/check constraint/);
   });
 });
 

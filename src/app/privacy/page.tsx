@@ -13,7 +13,7 @@ export default function Page() {
         <p className="hint">Last updated 22 December 2026. HireOrbit is a private trial.</p>
 
         <h2>Signing in</h2>
-        <p>You sign in with an email code or with Google. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. We cannot read your Gmail, contacts or files.</p>
+        <p>You sign in with an email code, Google or LinkedIn. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. From LinkedIn we receive your name, email address and profile picture, and our reviewers use the name and picture to check recruiters. We cannot read your Gmail, contacts, files or LinkedIn messages.</p>
 
         <h2>If you are a candidate</h2>
         <ul>
@@ -26,7 +26,7 @@ export default function Page() {
 
         <h2>If you are a recruiter</h2>
         <ul>
-          <li>We keep your name, job title, work email, company, website, the company proof you give and the jobs you post.</li>
+          <li>We keep your name, job title, work email, LinkedIn profile link, company, website, the company proof you give and the jobs you post.</li>
           <li>Our reviewers use these to decide whether to approve you.</li>
           <li>Candidates whose contact details you open can see your name, company, website and the job title.</li>
           <li>Resumes you add for matching are read in your browser and are not saved by HireOrbit.</li>

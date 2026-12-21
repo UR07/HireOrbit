@@ -1,26 +1,31 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { confirmCode, googleReady, sendCode, signInWithGoogle } from "@/lib/accounts/client";
+import { confirmCode, providerReady, sendCode, signInWith, type Provider } from "@/lib/accounts/client";
 import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import { useAccounts, useAction } from "./account-store";
 import { Field } from "./field";
 
-type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; workOnly?: boolean };
+type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; provider?: Provider; workOnly?: boolean };
 
-export function SignIn({ returnTo, label, hint, workOnly = false }: Props) {
+const PROVIDERS = {
+  google: { name: "Google", Mark: GoogleMark },
+  linkedin_oidc: { name: "LinkedIn", Mark: LinkedInMark },
+};
+
+export function SignIn({ returnTo, label, hint, provider = "google", workOnly = false }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [wrong, setWrong] = useState("");
-  const [google, setGoogle] = useState(false);
+  const [ready, setReady] = useState(false);
   const { busy, problem, run } = useAction();
 
   useEffect(() => {
     let current = true;
-    void googleReady().then((on) => { if (current) setGoogle(on); });
+    void providerReady(provider).then((on) => { if (current) setReady(on); });
     return () => { current = false; };
-  }, []);
+  }, [provider]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +47,7 @@ export function SignIn({ returnTo, label, hint, workOnly = false }: Props) {
     });
   }
 
+  const { name, Mark } = PROVIDERS[provider];
   return (
     <form className="sign-in" onSubmit={submit} noValidate>
       {sent ? (
@@ -57,14 +63,21 @@ export function SignIn({ returnTo, label, hint, workOnly = false }: Props) {
         <button type="submit" className="primary" disabled={busy || (sent && !code.trim())}>{busy ? "One moment…" : sent ? "Sign in" : "Email me a code"}</button>
         {sent && <button type="button" className="text-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>Use another email</button>}
       </div>
-      {google && !sent && (
-        <div className="google">
+      {ready && !sent && (
+        <div className="provider">
           <p className="or">or</p>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void run(() => signInWithGoogle(returnTo))}><GoogleMark /> Continue with Google</button>
-          {workOnly && <p className="hint">Works when your company email runs on Google.</p>}
+          <button type="button" className="secondary" disabled={busy} onClick={() => void run(() => signInWith(provider, returnTo))}><Mark /> Continue with {name}</button>
         </div>
       )}
     </form>
+  );
+}
+
+function LinkedInMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path fill="#0A66C2" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    </svg>
   );
 }
 

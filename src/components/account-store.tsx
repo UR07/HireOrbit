@@ -11,6 +11,9 @@ export type RecruiterStatus = "review" | "approved" | "rejected" | "suspended";
 export type Account = {
   email: string;
   admin: boolean;
+  /** Signed in with LinkedIn, so the work email is typed in rather than proven. */
+  linkedin: boolean;
+  linkedinName: string | null;
   recruiter: (RecruiterDetails & { status: RecruiterStatus; note: string | null }) | null;
   candidate: { name: string; email: string; phone: string | null; linkedin: string | null; shares: ContactMethod[]; profile: unknown; paused: boolean } | null;
   jobs: JobPost[];

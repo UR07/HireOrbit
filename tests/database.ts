@@ -44,6 +44,9 @@ export async function openDatabase() {
       const data = { email, ...(organisation && { custom_claims: { hd: organisation } }) };
       await db.query("insert into auth.identities values ($1, 'google', $2)", [uid, JSON.stringify(data)]);
     },
+    async linkLinkedin(uid: string, name: string) {
+      await db.query("insert into auth.identities values ($1, 'linkedin_oidc', $2)", [uid, JSON.stringify({ name, picture: "https://media.licdn.com/a.jpg" })]);
+    },
     /** Calls a function the way the browser does, as a signed in person. */
     async call(uid: string, name: string, args: Record<string, unknown> = {}): Promise<any> {
       const keys = Object.keys(args);
