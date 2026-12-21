@@ -1,56 +1,102 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { accountClient, AccountError, callAccount } from "@/lib/accounts/client";
 import type { RecruiterDetails } from "@/lib/accounts/recruiter-checks";
-import type { Candidate } from "@/lib/matching/types";
+import type { ContactMethod } from "@/lib/matching/types";
 
 export type JobPost = { id: string; title: string; text: string };
+export type RecruiterStatus = "review" | "approved" | "rejected" | "suspended";
 
-/**
- * Preview data for one browser tab. Real accounts, approval and hidden contact
- * details must be enforced by the server once the database is connected.
- */
-type Accounts = {
-  recruiter?: { details: RecruiterDetails; status: "review" | "approved" };
-  candidate?: { profile: Candidate; paused: boolean };
+export type Account = {
+  email: string;
+  admin: boolean;
+  recruiter: (RecruiterDetails & { status: RecruiterStatus; note: string | null }) | null;
+  candidate: { name: string; email: string; phone: string | null; linkedin: string | null; shares: ContactMethod[]; profile: unknown; paused: boolean } | null;
   jobs: JobPost[];
 };
 
-type Store = Accounts & { ready: boolean; update: (change: Partial<Accounts>) => void };
+type Store = {
+  ready: boolean;
+  /** Undefined when signed out. */
+  account?: Account;
+  problem: string;
+  refresh: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
 
-const KEY = "hireorbit-preview";
-const empty: Accounts = { jobs: [] };
 const AccountContext = createContext<Store | null>(null);
 
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const [accounts, setAccounts] = useState<Accounts>(empty);
   const [ready, setReady] = useState(false);
+  const [account, setAccount] = useState<Account>();
+  const [problem, setProblem] = useState("");
+  const person = useRef<string | undefined>(undefined);
 
-  useEffect(() => {
+  const refresh = useCallback(async () => {
+    const asked = person.current;
+    if (!asked) return;
     try {
-      const saved = sessionStorage.getItem(KEY);
-      if (saved) setAccounts({ ...empty, ...JSON.parse(saved) });
-    } catch {
-      // Storage can be blocked. The preview then lasts until the page is reloaded.
+      const loaded = await callAccount<Account>("my_account");
+      // Ignore an answer that arrives after the person signed out or changed.
+      if (person.current !== asked) return;
+      setAccount(loaded);
+      setProblem("");
+    } catch (error) {
+      if (person.current === asked) setProblem((error as AccountError).message);
     }
-    setReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    try {
-      sessionStorage.setItem(KEY, JSON.stringify(accounts));
-    } catch {
-      // Same as above.
+    const supabase = accountClient();
+    if (!supabase) {
+      setReady(true);
+      return;
     }
-  }, [accounts, ready]);
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const next = session?.user.id;
+      if (next && next === person.current) return;
+      person.current = next;
+      setAccount(undefined);
+      if (!next) {
+        setProblem("");
+        setReady(true);
+        return;
+      }
+      setReady(false);
+      // Supabase holds a lock during this callback, so ask for data after it ends.
+      setTimeout(() => void refresh().then(() => setReady(true)), 0);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [refresh]);
 
-  const update = (change: Partial<Accounts>) => setAccounts((current) => ({ ...current, ...change }));
-  return <AccountContext value={{ ...accounts, ready, update }}>{children}</AccountContext>;
+  const signOut = async () => {
+    await accountClient()?.auth.signOut({ scope: "local" });
+  };
+
+  return <AccountContext value={{ ready, account, problem, refresh, signOut }}>{children}</AccountContext>;
 }
 
 export function useAccounts(): Store {
   const store = useContext(AccountContext);
   if (!store) throw new Error("useAccounts needs AccountProvider");
   return store;
+}
+
+/** Runs one action at a time and keeps its error message. */
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setProblem("");
+    try {
+      await action();
+    } catch (error) {
+      setProblem(error instanceof AccountError ? error.message : "Something went wrong. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, problem, run };
 }

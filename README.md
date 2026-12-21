@@ -9,9 +9,9 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Ranks experienced people and freshers in separate lists with separate scorecards.
 * Explains each score and quotes the resume.
 * Opens with a choice of Recruiter or Candidate.
-* Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. Contact details stay locked until the company is approved.
+* Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. A reviewer approves each company at `/review`. Before that, the recruiter sees only sample people.
 * Refuses job posts that ask candidates for money.
-* Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile.
+* Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
 * Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
 
 All sample people, companies and contact details are invented.
@@ -24,6 +24,8 @@ Needs Node.js 22 or newer.
 npm install
 npm run dev
 ```
+
+Without a database the demo with sample people still works. For sign in, copy `.env.example` to `.env.local` and fill in the Supabase address and publishable key.
 
 Check a change with `npm run typecheck`, `npm test` and `npm run build`.
 
@@ -40,13 +42,23 @@ Check a change with `npm run typecheck`, `npm test` and `npm run build`.
 
 Name, contact details, employer and college are removed before scoring. When a resume does not mention something practical, or there is no test result, it gets half credit. A limit removes people only when the recruiter marks it as firm. The one exception is that freshers are left out of jobs asking for two or more years.
 
+## Accounts and access
+
+Browsers cannot read any table. `supabase/migrations` holds the functions that decide who may do what, and `tests/access.test.ts` runs them against an in memory Postgres. An approved recruiter with a posted job can list people, and opens contact details one person at a time, up to 30 new people a day.
+
+To add a reviewer, run this in the Supabase SQL editor with their email in lower case:
+
+```
+insert into private.admins (email) values ('reviewer@example.com');
+```
+
 ## Known limits
 
 * Matching uses a fixed list of about 100 skills and their related skills in `src/lib/matching/skills.ts`. It does not use an AI model yet, so unusual wording can be missed.
 * The weights are a starting proposal. The tests use invented people, so they check the logic and do not prove accuracy in real hiring.
 * Unusual resume layouts, such as two columns, may be read in the wrong order. Scanned images are rejected.
-* Accounts are a preview kept in one browser tab. No email code is sent, approval is a preview button, and nothing is shared between devices.
-* The contact lock is only on screen for now. Before real people join, the server must enforce sign in, approval and contact limits.
+* Sign in emails only reach members of the Supabase organisation until an email sender is connected in Supabase.
+* Approved recruiters receive the 300 most recently updated profiles, and the ranking runs in their browser. Move it to the server before the candidate list grows past that.
 * The GSTIN and CIN checks catch invented numbers only. The reviewer must confirm the company in the official records.
 
 ## Where things are
@@ -55,4 +67,4 @@ Name, contact details, employer and college are removed before scoring. When a r
 * `src/lib/resume` reads resume files
 * `src/lib/accounts` checks recruiters, builds candidate profiles and makes contact links
 * `src/components` holds the screens
-* `tests` covers parsing, ranking, fairness, account checks and contact links
+* `tests` covers parsing, ranking, fairness, account checks, contact links and database access

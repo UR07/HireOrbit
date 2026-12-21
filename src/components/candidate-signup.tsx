@@ -1,16 +1,20 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { buildProfile, checkCandidate, detailsFrom, type CandidateDetails, type CandidateProblems } from "@/lib/accounts/candidate-profile";
+import { buildProfile, checkCandidate, CONTACT_METHODS, detailsFrom, linkedinProfile, toStored, type CandidateDetails, type CandidateProblems } from "@/lib/accounts/candidate-profile";
+import { callAccount } from "@/lib/accounts/client";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { CITY_NAMES } from "@/lib/matching/vocabulary";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
+import { useAccounts, useAction } from "./account-store";
 import { Field, focusFirstProblem } from "./field";
 
 const SHARES: [ContactMethod, string][] = [["linkedin", "LinkedIn"], ["email", "Email"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"]];
 
-export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => void }) {
+export function CandidateSignup({ email, onCancel }: { email: string; onCancel?: () => void }) {
+  const { refresh, signOut } = useAccounts();
+  const { busy, problem, run } = useAction();
   const [resume, setResume] = useState<Candidate>();
   const [details, setDetails] = useState<CandidateDetails>();
   const [problems, setProblems] = useState<CandidateProblems>({});
@@ -23,7 +27,7 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
     try {
       const read = parseResume(await readResumeFile(file), file.name, "me");
       setResume(read);
-      setDetails(detailsFrom(read));
+      setDetails({ ...detailsFrom(read), email });
       setProblems({});
     } catch (error) {
       setFileProblem(error instanceof ResumeFileError ? error.message : "This resume could not be read.");
@@ -34,8 +38,8 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
   if (!resume || !details) {
     return (
       <main className="form-page">
-        <h1>Let the right recruiters find you</h1>
-        <p className="lead">Add your resume and we fill in your profile. You check it and choose what recruiters can see.</p>
+        <h1>Add your resume</h1>
+        <p className="lead">We fill in your profile from it. You check everything and choose what recruiters can see.</p>
         <label className="upload upload-large">
           <input
             type="file"
@@ -49,12 +53,15 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
           />
           <span>{reading ? "Reading your resume…" : "Choose your resume"}</span>
         </label>
-        <p className="hint">PDF, Word or text, up to 8 MB.</p>
+        <p className="hint">PDF, Word or text, up to 8 MB. The file itself is not uploaded or kept.</p>
         {fileProblem && <p className="field-problem" role="alert">{fileProblem}</p>}
         <div className="tip">
           <h2>No resume ready?</h2>
           <p>Open your own LinkedIn profile on a computer, choose Resources or More, then Save to PDF. Add that file here.</p>
         </div>
+        <p className="form-actions spaced">
+          {onCancel ? <button type="button" className="text-button" onClick={onCancel}>Keep my current profile</button> : <button type="button" className="text-button" onClick={signOut}>Sign out of {email}</button>}
+        </p>
       </main>
     );
   }
@@ -72,8 +79,19 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
     event.preventDefault();
     const found = checkCandidate(details!);
     setProblems(found);
-    if (Object.keys(found).length) focusFirstProblem(event.currentTarget);
-    else onDone(buildProfile(resume!, details!));
+    if (Object.keys(found).length) {
+      focusFirstProblem(event.currentTarget);
+      return;
+    }
+    const { name, phone, linkedin, agreed, shares } = details!;
+    void run(async () => {
+      await callAccount("save_candidate", {
+        details: { name, phone, linkedin: linkedinProfile(linkedin) ?? "", agreed, shares: CONTACT_METHODS.filter((method) => shares[method]) },
+        profile: toStored(buildProfile(resume!, details!)),
+      });
+      await refresh();
+      onCancel?.();
+    });
   }
 
   return (
@@ -102,7 +120,7 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
         <h2>How recruiters reach you</h2>
         <Field label="LinkedIn profile, recommended" inputMode="url" placeholder="linkedin.com/in/yourname" hint="Recruiters can see your work and message you there." value={details.linkedin} problem={problems.linkedin} onChange={(linkedin) => set({ linkedin })} />
         <div className="field-row">
-          <Field label="Email" type="email" autoComplete="email" value={details.email} problem={problems.email} onChange={(email) => set({ email })} />
+          <Field label="Email" type="email" readOnly value={details.email} hint="The one you signed in with." onChange={() => {}} />
           <Field label="Phone, optional" type="tel" autoComplete="tel" value={details.phone} problem={problems.phone} onChange={(phone) => set({ phone })} />
         </div>
         <fieldset>
@@ -122,11 +140,11 @@ export function CandidateSignup({ onDone }: { onDone: (profile: Candidate) => vo
           </label>
           {problems.agreed && <p className="field-problem">{problems.agreed}</p>}
         </div>
+        {problem && <p className="field-problem" role="alert">{problem}</p>}
         <div className="form-actions">
-          <button type="submit" className="primary">Show me to recruiters</button>
+          <button type="submit" className="primary" disabled={busy}>{busy ? "Saving…" : "Show me to recruiters"}</button>
           <button type="button" className="text-button" onClick={() => { setResume(undefined); setDetails(undefined); }}>Use another resume</button>
         </div>
-        <p className="hint">This preview does not confirm your email yet. The live app will, through Google sign in or a code.</p>
       </form>
     </main>
   );

@@ -1,5 +1,5 @@
 /** Mailboxes anyone can open, so they say nothing about where a person works. */
-const PUBLIC_MAIL = new Set([
+export const PUBLIC_MAIL = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.in", "yahoo.in", "ymail.com", "outlook.com", "outlook.in", "hotmail.com", "live.com", "msn.com",
   "rediffmail.com", "rediff.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "zohomail.com", "zohomail.in", "gmx.com", "mail.com", "yandex.com",
   "mailinator.com", "guerrillamail.com", "10minutemail.com", "tempmail.com", "temp-mail.org", "yopmail.com", "sharklasers.com", "trashmail.com", "getnada.com", "maildrop.cc",

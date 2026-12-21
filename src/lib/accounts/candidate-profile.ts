@@ -1,4 +1,4 @@
-import type { Candidate, ContactMethod } from "@/lib/matching/types";
+import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
 import { emailDomain } from "./recruiter-checks";
 
 export type CandidateDetails = {
@@ -54,7 +54,7 @@ export function checkCandidate(details: CandidateDetails): CandidateProblems {
 }
 
 /** Rebuilds the link from the profile name, so nothing else in the text can become a link. */
-function linkedinProfile(value: string): string | undefined {
+export function linkedinProfile(value: string): string | undefined {
   const match = value.trim().match(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([\w%-]+)\/?(?:\?.*)?$/i);
   return match ? `https://www.linkedin.com/in/${match[1]}` : undefined;
 }
@@ -90,5 +90,42 @@ export function buildProfile(resume: Candidate, details: CandidateDetails): Cand
       ...(shares.phone && { phone: details.phone.trim() }),
       ...(shares.whatsapp && { whatsapp: details.phone.trim() }),
     },
+  };
+}
+
+export const CONTACT_METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
+
+/** The part of a profile that is stored for matching. Name and contact details have their own columns. */
+export function toStored({ yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays }: Candidate) {
+  return { yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays };
+}
+
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+const texts = (value: unknown): string[] => list(value).filter((item): item is string => typeof item === "string");
+const record = (value: unknown): Record<string, unknown> => (value !== null && typeof value === "object" ? (value as Record<string, unknown>) : {});
+const number = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined);
+
+/** Another person wrote this profile, so every part is checked before it reaches the ranking. */
+export function fromStored(row: { id: string; name: string; shares?: string[]; profile: unknown }): Candidate {
+  const profile = record(row.profile);
+  return {
+    id: row.id,
+    source: "signup",
+    name: row.name,
+    yearsExperience: number(profile.yearsExperience) ?? 0,
+    location: text(profile.location) || undefined,
+    willingToRelocate: profile.willingToRelocate === true,
+    roles: list(profile.roles).map(record).map(
+      (role): Role => ({ title: text(role.title), company: text(role.company) || undefined, years: number(role.years) ?? 0, internship: role.internship === true, lines: texts(role.lines) }),
+    ),
+    projects: list(profile.projects).map(record).map((project) => ({ title: text(project.title), lines: texts(project.lines) })),
+    skills: texts(profile.skills),
+    courses: list(profile.courses).map(record).map((course) => ({ name: text(course.name), institution: text(course.institution) || undefined })),
+    certificates: texts(profile.certificates),
+    expectedSalaryLpa: number(profile.expectedSalaryLpa),
+    noticeDays: number(profile.noticeDays),
+    contact: {},
+    shares: CONTACT_METHODS.filter((method) => row.shares?.includes(method)),
   };
 }

@@ -13,7 +13,7 @@ export function Field({ label, hint, problem, onChange, ...input }: Props) {
     <div className="field">
       <label className="field-label" htmlFor={id}>{label}</label>
       <input {...input} id={id} aria-invalid={Boolean(problem)} aria-describedby={problem || hint ? `${id}-note` : undefined} onChange={(event) => onChange(event.target.value)} />
-      {(problem || hint) && <p id={`${id}-note`} className={problem ? "field-problem" : "hint"}>{problem ?? hint}</p>}
+      {(problem || hint) && <p id={`${id}-note`} className={problem ? "field-problem" : "hint"}>{problem || hint}</p>}
     </div>
   );
 }

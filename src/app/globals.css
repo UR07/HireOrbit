@@ -120,6 +120,10 @@ mark { padding: 0.05em 0.15em; background: var(--marker); color: inherit; }
 
 .contact a:not(.minor):first-child { background: var(--ink); color: #fff; }
 .contact a:not(.minor):first-child:hover { background: #24496d; }
+.contact button:not(.minor) { min-height: 2.4rem; padding: 0.3rem 0.9rem; border: 1px solid var(--ink); border-radius: 6px; background: none; color: var(--ink); font-weight: 600; }
+.contact button:not(.minor):first-child { background: var(--ink); color: #fff; }
+.contact button:disabled { opacity: 0.6; }
+.contact .field-problem { flex-basis: 100%; margin: 0; }
 .contact .minor { min-height: 2.4rem; padding: 0; border: 0; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; }
 .contact .minor:hover { background: none; }
 
@@ -172,6 +176,21 @@ fieldset .field-problem { flex-basis: 100%; }
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.75rem clamp(1rem, 3vw, 2.5rem); background: var(--sheet); border-bottom: 1px solid var(--line); }
 .status p { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
 .status-review { background: #fff4b8; }
+
+.sign-in { max-width: 30rem; }
+.promises { list-style: disc; }
+.spaced { margin-top: 1.25rem; }
+.tip .secondary { margin-top: 0.75rem; }
+.notice-box { margin-top: 1.25rem; padding: 0.75rem 1rem; border: 1px solid var(--alert); border-radius: 6px; background: #fff5f2; }
+input[readonly] { background: #e3eaef !important; }
+.opens { display: grid; gap: 1rem; margin-top: 0.75rem; }
+.opens li + li { padding-top: 1rem; border-top: 1px solid var(--line); }
+.opens form { gap: 0.75rem; margin-top: 0.75rem; }
+.queue .shared { margin: 1rem 0; }
+.queue small { color: var(--quiet); font-weight: 400; }
+.queue a { color: var(--ink); }
+.queue .problems { margin-bottom: 1rem; }
+.queue-title { margin-top: 2.5rem; font-size: 1.4rem; }
 
 .posted { margin-top: 1.5rem; }
 .posted h2 { font-size: 1.1rem; }

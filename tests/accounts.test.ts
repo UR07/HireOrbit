@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildProfile, checkCandidate, detailsFrom } from "@/lib/accounts/candidate-profile";
+import { buildProfile, checkCandidate, detailsFrom, fromStored, toStored } from "@/lib/accounts/candidate-profile";
 import { callLink, gmailLink, mailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
 import { checkRecruiter, findFeeRequest, isCin, isGstin, type RecruiterDetails } from "@/lib/accounts/recruiter-checks";
+import { parseJob } from "@/lib/matching/parse-job";
+import { rankCandidates } from "@/lib/matching/rank";
 import { parseResume } from "@/lib/resume/parse-resume";
 
 const recruiter: RecruiterDetails = {
@@ -71,6 +73,16 @@ describe("candidate profile", () => {
     const text = JSON.stringify(buildProfile(loose, { ...details, shares: { linkedin: true, email: false, phone: false, whatsapp: false }, linkedin: "linkedin.com/in/shared" }).roles);
     expect(text).not.toMatch(/asha@|98765|asha-v/);
     expect(text).toContain("Ran 120000 tests from 2021-2023");
+  });
+
+  it("survives being stored, without name or contact details in the stored part", () => {
+    const stored = JSON.parse(JSON.stringify(toStored(buildProfile(resume, details))));
+    expect(JSON.stringify(stored)).not.toMatch(/Asha|example\.com/);
+    expect(fromStored({ id: "x", name: "Asha Varma", shares: ["email", "address"], profile: stored })).toMatchObject({ skills: ["Selenium, Java"], location: "Bengaluru", shares: ["email"], contact: {} });
+  });
+
+  it.each([null, [], { roles: null, skills: "x" }, { roles: [null, { lines: [1, {}] }], projects: [7], courses: ["x"], yearsExperience: "NaN" }])("can rank a damaged profile %j", (profile) => {
+    expect(() => rankCandidates(parseJob("QA Engineer\nSelenium"), [fromStored({ id: "x", name: "X", profile })])).not.toThrow();
   });
 
   it("needs agreement and at least one contact choice", () => {

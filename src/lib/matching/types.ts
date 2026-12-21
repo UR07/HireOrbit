@@ -42,6 +42,8 @@ export type Candidate = {
   noticeDays?: number;
   /** Only the methods the candidate agreed to share are present. */
   contact: Partial<Record<ContactMethod, string>>;
+  /** For people who joined: what they share. The details load when a recruiter opens them. */
+  shares?: ContactMethod[];
   fileName?: string;
 };
 

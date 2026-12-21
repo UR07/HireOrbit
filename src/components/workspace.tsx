@@ -6,10 +6,10 @@ import { SAMPLE_JOBS } from "@/data/sample-jobs";
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
 import { parseJob } from "@/lib/matching/parse-job";
 import { rankCandidates } from "@/lib/matching/rank";
-import type { Candidate, JobRequirements, Track } from "@/lib/matching/types";
+import type { Candidate, ContactMethod, JobRequirements, Track } from "@/lib/matching/types";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
-import { useAccounts } from "./account-store";
+import { useAction, type JobPost } from "./account-store";
 import { MatchCard } from "./match-card";
 import { Requirements } from "./requirements";
 
@@ -18,8 +18,16 @@ const firstJob = SAMPLE_JOBS[0].text;
 
 type FileProblem = { fileName: string; message: string };
 
-export function Workspace({ canContact }: { canContact: boolean }) {
-  const { candidate, jobs, update } = useAccounts();
+type Props = {
+  jobs: JobPost[];
+  /** People who joined HireOrbit. Samples and added resumes are handled here. */
+  people: Candidate[];
+  onPost: (title: string, text: string) => Promise<void>;
+  onClose: (id: string) => Promise<void>;
+  onOpenContact?: (candidateId: string, jobId: string) => Promise<Partial<Record<ContactMethod, string>>>;
+};
+
+export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact }: Props) {
   const [text, setText] = useState(jobs[0]?.text ?? firstJob);
   const [readText, setReadText] = useState(text);
   const [job, setJob] = useState<JobRequirements>(() => parseJob(text));
@@ -30,13 +38,11 @@ export function Workspace({ canContact }: { canContact: boolean }) {
   const [includeSamples, setIncludeSamples] = useState(true);
   const [chosenTrack, setChosenTrack] = useState<Track>("experienced");
   const [showWeak, setShowWeak] = useState(false);
+  const { busy, problem: jobProblem, run } = useAction();
   const nextId = useRef(1);
   const peopleSection = useRef<HTMLElement>(null);
 
-  const people = useMemo(
-    () => [...(candidate && !candidate.paused ? [candidate.profile] : []), ...uploads, ...(includeSamples ? SAMPLE_CANDIDATES : [])],
-    [candidate, uploads, includeSamples],
-  );
+  const people = useMemo(() => [...joined, ...uploads, ...(includeSamples ? SAMPLE_CANDIDATES : [])], [joined, uploads, includeSamples]);
   const shortlist = useMemo(() => rankCandidates(job, people), [job, people]);
 
   // Fall back to the list that has people when the chosen one is empty.
@@ -48,13 +54,17 @@ export function Workspace({ canContact }: { canContact: boolean }) {
 
   const posted = jobs.find((post) => post.text === readText);
 
+  const contactJob = posted ?? jobs[0];
+  const openContact = onOpenContact && contactJob && ((candidateId: string) => onOpenContact(candidateId, contactJob.id));
+
   function postJob() {
     const found = findFeeRequest(text);
     setFeeRequest(found);
     if (found) return;
-    const title = parseJob(text).title || "Untitled job";
-    update({ jobs: [{ id: crypto.randomUUID(), title, text }, ...jobs] });
-    readJob(text);
+    void run(async () => {
+      await onPost((parseJob(text).title || "Untitled job").slice(0, 200), text);
+      readJob(text);
+    });
   }
 
   function readJob(value: string) {
@@ -90,9 +100,9 @@ export function Workspace({ canContact }: { canContact: boolean }) {
     <main className="layout">
       <section className="job" aria-label="The job">
         <label className="field-label" htmlFor="job-text">Job description</label>
-        <textarea id="job-text" value={text} onChange={(event) => setText(event.target.value)} rows={11} placeholder="Paste the job description here" />
+        <textarea id="job-text" value={text} onChange={(event) => setText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" />
         <div className="job-actions">
-          <button type="button" className="primary" onClick={postJob} disabled={!text.trim() || jobs.some((post) => post.text === text)}>
+          <button type="button" className="primary" onClick={postJob} disabled={busy || !text.trim() || jobs.some((post) => post.text === text)}>
             Post job
           </button>
           <label className="example">
@@ -103,6 +113,7 @@ export function Workspace({ canContact }: { canContact: boolean }) {
             </select>
           </label>
         </div>
+        {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
         {feeRequest && (
           <p className="field-problem" role="alert">This post mentions “{feeRequest}”. Jobs that ask candidates for money cannot be posted. Remove it, or say clearly that you never ask for one.</p>
         )}
@@ -113,7 +124,7 @@ export function Workspace({ canContact }: { canContact: boolean }) {
               {jobs.map((post) => (
                 <li key={post.id}>
                   <button type="button" className="text-button" aria-current={post.text === readText} onClick={() => readJob(post.text)}>{post.title}</button>
-                  <button type="button" className="remove" aria-label={`Close ${post.title}`} onClick={() => update({ jobs: jobs.filter(({ id }) => id !== post.id) })}>×</button>
+                  <button type="button" className="remove" aria-label={`Close ${post.title}`} disabled={busy} onClick={() => run(() => onClose(post.id))}>×</button>
                 </li>
               ))}
             </ul>
@@ -180,10 +191,10 @@ export function Workspace({ canContact }: { canContact: boolean }) {
             {strong.length === 0 && <p className="notice">No strong matches. The closest people are below.</p>}
             <ol className="matches">
               {strong.map((result, index) => (
-                <MatchCard key={result.candidate.id} result={result} rank={index + 1} jobTitle={job.title} canContact={canContact} openAtFirst={index === 0} />
+                <MatchCard key={result.candidate.id} result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} openAtFirst={index === 0} />
               ))}
               {(showWeak || strong.length === 0) && weak.map((result, index) => (
-                <MatchCard key={result.candidate.id} result={result} rank={strong.length + index + 1} jobTitle={job.title} canContact={canContact} />
+                <MatchCard key={result.candidate.id} result={result} rank={strong.length + index + 1} jobTitle={job.title} openContact={openContact} />
               ))}
             </ol>
             {weak.length > 0 && strong.length > 0 && (
