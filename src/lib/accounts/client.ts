@@ -46,6 +46,26 @@ export async function sendCode(email: string, returnTo: string): Promise<void> {
   if (error) throw signInError(error);
 }
 
+/** True once Google is switched on in Supabase, so the button never leads to an error page. */
+export async function googleReady(): Promise<boolean> {
+  if (!url || !key) return false;
+  try {
+    const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+    return response.ok && (await response.json()).external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Leaves the page for Google, which sends the person back to `returnTo`. */
+export async function signInWithGoogle(returnTo: string): Promise<void> {
+  const { error } = await accountClient()!.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}${returnTo}`, queryParams: { prompt: "select_account" } },
+  });
+  if (error) throw signInError(error);
+}
+
 export async function confirmCode(email: string, code: string): Promise<void> {
   const { error } = await accountClient()!.auth.verifyOtp({ email, token: code, type: "email" });
   if (error) throw signInError(error);

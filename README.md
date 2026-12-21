@@ -57,6 +57,7 @@ insert into private.admins (email) values ('reviewer@example.com');
 * Matching uses a fixed list of about 100 skills and their related skills in `src/lib/matching/skills.ts`. It does not use an AI model yet, so unusual wording can be missed.
 * The weights are a starting proposal. The tests use invented people, so they check the logic and do not prove accuracy in real hiring.
 * Unusual resume layouts, such as two columns, may be read in the wrong order. Scanned images are rejected.
+* The Google button appears once Google is switched on in Supabase. Recruiters can use it only with a Google account their company manages, because a personal one can outlive the job.
 * Sign in emails only reach members of the Supabase organisation until an email sender is connected in Supabase.
 * Approved recruiters receive the 300 most recently updated profiles, and the ranking runs in their browser. Move it to the server before the candidate list grows past that.
 * The GSTIN and CIN checks catch invented numbers only. The reviewer must confirm the company in the official records.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fromStored } from "@/lib/accounts/candidate-profile";
 import { callAccount } from "@/lib/accounts/client";
+import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account, type JobPost } from "./account-store";
 import { RecruiterSignup } from "./recruiter-signup";
@@ -35,6 +36,9 @@ export function RecruiterSide() {
     );
   }
   if (account.candidate) return <WrongSide title="This is a candidate account" message="Sign in with your official work email to recruit." />;
+  if (!account.recruiter && PUBLIC_MAIL.has(emailDomain(account.email) ?? "")) {
+    return <WrongSide title="Use your company email" message="Recruiters need an official work email, so Gmail and similar are not accepted." />;
+  }
   if (!account.recruiter || account.recruiter.status === "rejected") return <RecruiterSignup account={account} />;
   if (account.recruiter.status === "suspended") {
     return <WrongSide title="Your account is suspended" message={account.recruiter.note ?? "A reviewer paused this account."} />;

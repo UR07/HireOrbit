@@ -15,6 +15,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  database.signInMethod("otp");
   await database.db.exec("truncate auth.users, private.admins cascade");
   leela = await database.addUser("Leela@tidepay.example");
   asha = await database.addUser("asha@example.com");
@@ -55,6 +56,37 @@ describe("recruiter verification", () => {
   it("uses the signed in email, not one the browser claims", async () => {
     const fake = await database.addUser("scam@other.example");
     await expect(call(fake, "submit_recruiter", { details: { ...company, workEmail: "leela@tidepay.example" } })).rejects.toThrow(/does not belong/);
+  });
+
+  it("accepts a Google account that the company manages", async () => {
+    await database.linkGoogle(leela, "leela@tidepay.example", "tidepay.example");
+    database.signInMethod("oauth");
+    await call(leela, "submit_recruiter", { details: company });
+    expect((await call(leela, "my_account")).recruiter.status).toBe("review");
+  });
+
+  it("refuses a personal Google account made with a work address", async () => {
+    await database.linkGoogle(leela, "leela@tidepay.example");
+    database.signInMethod("oauth");
+    await expect(call(leela, "submit_recruiter", { details: company })).rejects.toThrow(/does not manage this Google account/);
+  });
+
+  it("stops an approved recruiter who comes back with a personal Google account", async () => {
+    const job = await approvedWithJob();
+    await joined();
+    await database.linkGoogle(leela, "leela@tidepay.example");
+    database.signInMethod("oauth");
+    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/does not manage this Google account/);
+    database.signInMethod("password");
+    await expect(call(leela, "list_candidates", { job })).rejects.toThrow(/does not manage this Google account/);
+  });
+
+  it("lets a reviewer and a candidate use a personal Google account", async () => {
+    await call(leela, "submit_recruiter", { details: company });
+    database.signInMethod("oauth");
+    await joined();
+    await call(admin, "review_recruiter", { recruiter: leela, decision: "approved" });
+    expect((await call(leela, "my_account")).recruiter.status).toBe("approved");
   });
 
   it("refuses an email that was never confirmed", async () => {
