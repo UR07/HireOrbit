@@ -1,6 +1,6 @@
 # HireOrbit
 
-Recruiters paste a job description and get a ranked shortlist, with the resume line behind every match. This is the first step of the build plan: a working prototype of the matching.
+One app with two sides. Recruiters verify their company, post a job and get a ranked shortlist with the resume line behind every match. Candidates add a resume and choose how recruiters may reach them.
 
 ## What works now
 
@@ -8,7 +8,11 @@ Recruiters paste a job description and get a ranked shortlist, with the resume l
 * Reads PDF, DOCX and TXT resumes inside the browser. Files are not uploaded or stored.
 * Ranks experienced people and freshers in separate lists with separate scorecards.
 * Explains each score and quotes the resume.
-* Opens an email draft, a phone call or the LinkedIn profile when the resume includes them.
+* Opens with a choice of Recruiter or Candidate.
+* Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. Contact details stay locked until the company is approved.
+* Refuses job posts that ask candidates for money.
+* Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile.
+* Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
 
 All sample people, companies and contact details are invented.
 
@@ -41,11 +45,14 @@ Name, contact details, employer and college are removed before scoring. When a r
 * Matching uses a fixed list of about 100 skills and their related skills in `src/lib/matching/skills.ts`. It does not use an AI model yet, so unusual wording can be missed.
 * The weights are a starting proposal. The tests use invented people, so they check the logic and do not prove accuracy in real hiring.
 * Unusual resume layouts, such as two columns, may be read in the wrong order. Scanned images are rejected.
-* There are no accounts, saved data or candidate sign ups yet.
+* Accounts are a preview kept in one browser tab. No email code is sent, approval is a preview button, and nothing is shared between devices.
+* The contact lock is only on screen for now. Before real people join, the server must enforce sign in, approval and contact limits.
+* The GSTIN and CIN checks catch invented numbers only. The reviewer must confirm the company in the official records.
 
 ## Where things are
 
 * `src/lib/matching` reads jobs and ranks people
 * `src/lib/resume` reads resume files
+* `src/lib/accounts` checks recruiters, builds candidate profiles and makes contact links
 * `src/components` holds the screens
-* `tests` covers parsing, ranking and fairness
+* `tests` covers parsing, ranking, fairness, account checks and contact links

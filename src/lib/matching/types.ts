@@ -21,11 +21,11 @@ export type Project = { title: string; lines: string[] };
 
 export type SkillTest = { name: string; family: Family; score: number };
 
-export type ContactMethod = "email" | "phone" | "linkedin";
+export type ContactMethod = "linkedin" | "email" | "phone" | "whatsapp";
 
 export type Candidate = {
   id: string;
-  source: "sample" | "upload";
+  source: "sample" | "upload" | "signup";
   name: string;
   /** Total paid work, internships excluded. */
   yearsExperience: number;
