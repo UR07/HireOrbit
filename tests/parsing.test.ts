@@ -85,7 +85,7 @@ B.Tech Computer Science, Eastfield Institute of Management, 2022
 Notice period: 30 days`;
 
   it("extracts the facts used for ranking and contact", () => {
-    const person = parseResume(resume, "asha.pdf", "u1", today);
+    const person = parseResume(resume, "asha.pdf", "u1", { today });
     expect(person).toMatchObject({
       name: "Asha Varma",
       location: "Bengaluru",
@@ -98,34 +98,46 @@ Notice period: 30 days`;
     expect(person.roles[0].lines).toEqual(["Automated regression testing in Selenium and Java", "Ran tests in Jenkins"]);
   });
 
+  it.each([
+    ["behind the word LinkedIn", "Asha Varma\nPune | LinkedIn | GitHub", ["https://github.com/asha", "https://in.linkedin.com/in/asha-v/?trk=cv"]],
+    ["broken across two lines", "Asha Varma\nwww.linkedin.com/in/asha-\nv (LinkedIn)", []],
+    ["cut short in the text but whole in the link", "Asha Varma\nlinkedin.com/in/ash", ["https://www.linkedin.com/in/asha-v"]],
+  ])("finds a LinkedIn profile %s", (_, text, links) => {
+    expect(parseResume(text, "asha.pdf", "u1", { links }).contact.linkedin).toBe("https://www.linkedin.com/in/asha-v");
+  });
+
+  it("does not take a company page for a profile", () => {
+    expect(parseResume("Asha Varma\nLinkedIn", "asha.pdf", "u1", { links: ["https://www.linkedin.com/company/tidepay"] }).contact.linkedin).toBeUndefined();
+  });
+
   it("counts overlapping jobs once and leaves internships out", () => {
     // July 2022 to December 2026 is 54 months.
-    expect(parseResume(resume, "asha.pdf", "u1", today).yearsExperience).toBe(4.5);
+    expect(parseResume(resume, "asha.pdf", "u1", { today }).yearsExperience).toBe(4.5);
   });
 
   it("does not mix unmarked duties into the next job title", () => {
     const text = "Lee Roy\nPune\nEXPERIENCE\nTest Lead, Oakfield, 2020 - 2022\nRan regression testing\nTest Engineer, Elmfield, 2018 - 2019\nWrote test cases";
-    const { roles } = parseResume(text, "lee.docx", "u4", today);
+    const { roles } = parseResume(text, "lee.docx", "u4", { today });
     expect(roles.map(({ title, lines }) => [title, lines])).toEqual([["Test Lead", ["Ran regression testing"]], ["Test Engineer", ["Wrote test cases"]]]);
   });
 
   it("joins a duty that wrapped onto a second line", () => {
     const text = "Lee Roy\nPune\nEXPERIENCE\nTest Lead, Oakfield, 2020 - 2022\n• Automated regression testing for a payments product used by\nmany teams in Selenium";
-    expect(parseResume(text, "lee.pdf", "u5", today).roles[0].lines).toEqual(["Automated regression testing for a payments product used by many teams in Selenium"]);
+    expect(parseResume(text, "lee.pdf", "u5", { today }).roles[0].lines).toEqual(["Automated regression testing for a payments product used by many teams in Selenium"]);
   });
 
   it("keeps the college out of the course", () => {
-    expect(parseResume(resume, "asha.pdf", "u1", today).courses[0]).toEqual({ name: "B.Tech Computer Science, 2022", institution: "Eastfield Institute of Management" });
+    expect(parseResume(resume, "asha.pdf", "u1", { today }).courses[0]).toEqual({ name: "B.Tech Computer Science, 2022", institution: "Eastfield Institute of Management" });
   });
 
   it("treats a student with projects as a fresher", () => {
-    const person = parseResume("Ravi Kumar\nPune\nPROJECTS\nExpense tracker\n- Built with React and Node.js\nEDUCATION\nBCA 2022 - 2025", "ravi.docx", "u2", today);
+    const person = parseResume("Ravi Kumar\nPune\nPROJECTS\nExpense tracker\n- Built with React and Node.js\nEDUCATION\nBCA 2022 - 2025", "ravi.docx", "u2", { today });
     expect(person.yearsExperience).toBe(0);
     expect(person.projects).toEqual([{ title: "Expense tracker", lines: ["Built with React and Node.js"] }]);
   });
 
   it("still reads a resume with no headings", () => {
-    const person = parseResume("Neha Sen\nTelecaller with 3 years of experience\nMade cold calls and met monthly targets", "neha.txt", "u3", today);
+    const person = parseResume("Neha Sen\nTelecaller with 3 years of experience\nMade cold calls and met monthly targets", "neha.txt", "u3", { today });
     expect(person.yearsExperience).toBe(3);
     expect(person.roles[0].lines).toContain("Made cold calls and met monthly targets");
   });

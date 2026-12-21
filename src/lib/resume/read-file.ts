@@ -3,17 +3,23 @@ const MAX_BYTES = 8 * 1024 * 1024;
 /** A problem the recruiter can act on. The message is shown as it is. */
 export class ResumeFileError extends Error {}
 
+/** `links` holds the addresses behind clickable words, such as "LinkedIn", which the text does not show. */
+export type ResumeContent = { text: string; links: string[] };
+
 type TextPiece = { str: string; hasEOL: boolean; transform: number[] };
 
-async function readPdf(data: ArrayBuffer): Promise<string> {
+async function readPdf(data: ArrayBuffer): Promise<ResumeContent> {
   const pdfjs = await import("pdfjs-dist");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
   const task = pdfjs.getDocument({ data });
   try {
     const document = await task.promise;
     const lines: string[] = [];
+    const links: string[] = [];
     for (let number = 1; number <= document.numPages; number++) {
-      const content = await (await document.getPage(number)).getTextContent();
+      const page = await document.getPage(number);
+      const [content, annotations] = await Promise.all([page.getTextContent(), page.getAnnotations()]);
+      for (const { url } of annotations) if (typeof url === "string") links.push(url);
       let line = "";
       let lastY: number | undefined;
       for (const item of content.items) {
@@ -34,36 +40,38 @@ async function readPdf(data: ArrayBuffer): Promise<string> {
       }
       if (line) lines.push(line);
     }
-    return lines.join("\n");
+    return { text: lines.join("\n"), links };
   } finally {
     await task.destroy();
   }
 }
 
-async function readDocx(data: ArrayBuffer): Promise<string> {
+async function readDocx(data: ArrayBuffer): Promise<ResumeContent> {
   const { default: mammoth } = await import("mammoth");
   const { value } = await mammoth.convertToHtml({ arrayBuffer: data });
   // Plain text extraction would lose the bullets that separate job titles from duties.
   const html = value.replace(/<li>/g, "<li>• ").replace(/<br\s*\/?>|<\/(?:p|li|h[1-6]|tr)>/g, "$&\n");
-  return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+  const { body } = new DOMParser().parseFromString(html, "text/html");
+  const links = [...body.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")!);
+  return { text: body.textContent ?? "", links };
 }
 
-/** Reads resume text inside the browser. The file is never sent anywhere. */
-export async function readResumeFile(file: File): Promise<string> {
+/** Reads a resume inside the browser. The file is never sent anywhere. */
+export async function readResumeFile(file: File): Promise<ResumeContent> {
   if (file.size > MAX_BYTES) throw new ResumeFileError("This file is larger than 8 MB. Save a smaller copy and try again.");
   const extension = file.name.split(".").pop()?.toLowerCase();
-  let text: string;
+  let content: ResumeContent;
   try {
-    if (extension === "pdf") text = await readPdf(await file.arrayBuffer());
-    else if (extension === "docx") text = await readDocx(await file.arrayBuffer());
-    else if (extension === "txt") text = await file.text();
+    if (extension === "pdf") content = await readPdf(await file.arrayBuffer());
+    else if (extension === "docx") content = await readDocx(await file.arrayBuffer());
+    else if (extension === "txt") content = { text: await file.text(), links: [] };
     else throw new ResumeFileError("Use a PDF, DOCX or TXT file.");
   } catch (error) {
     if (error instanceof ResumeFileError) throw error;
     throw new ResumeFileError("This file could not be opened. It may be damaged or locked with a password.");
   }
-  if (text.trim().length < 40) {
+  if (content.text.trim().length < 40) {
     throw new ResumeFileError("No text found. This looks like a scanned image, so ask for a text version.");
   }
-  return text;
+  return content;
 }

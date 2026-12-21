@@ -25,7 +25,8 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
     setReading(true);
     setFileProblem("");
     try {
-      const read = parseResume(await readResumeFile(file), file.name, "me");
+      const { text, links } = await readResumeFile(file);
+      const read = parseResume(text, file.name, "me", { links });
       setResume(read);
       setDetails({ ...detailsFrom(read), email });
       setProblems({});

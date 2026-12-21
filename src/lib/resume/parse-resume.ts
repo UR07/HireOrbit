@@ -138,18 +138,19 @@ function readCourse(line: string): Candidate["courses"][number] {
   };
 }
 
-function readContact(text: string): Candidate["contact"] {
+function readContact(text: string, links: string[]): Candidate["contact"] {
   const contact: Candidate["contact"] = {};
   const email = text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
   const phone = text.match(/(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/);
-  const linkedin = text.match(/linkedin\.com\/in\/([\w%-]+)/i);
+  // A link is complete, while its text can be only the word LinkedIn or break across two lines.
+  const linkedin = [...links, text.replace(/(linkedin\.com\/in\/[\w%-]*-)\r?\n(?=\w)/gi, "$1")].map((source) => source.match(/linkedin\.com\/in\/([\w%-]+)/i)).find(Boolean);
   if (email) contact.email = email[0];
   if (phone) contact.phone = phone[0].trim();
   if (linkedin) contact.linkedin = `https://www.linkedin.com/in/${linkedin[1]}`;
   return contact;
 }
 
-export function parseResume(text: string, fileName: string, id: string, today = new Date()): Candidate {
+export function parseResume(text: string, fileName: string, id: string, { links = [], today = new Date() }: { links?: string[]; today?: Date } = {}): Candidate {
   const lines = joinWrapped(text.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean));
   const sections: Record<Section, string[]> = {
     top: [], summary: [], experience: [], internships: [], projects: [], skills: [], education: [], certificates: [], other: [],
@@ -189,6 +190,6 @@ export function parseResume(text: string, fileName: string, id: string, today = 
     courses: sections.education.map(readCourse).filter(({ name }) => name),
     certificates: sections.certificates.map(clean),
     noticeDays: readNotice(text),
-    contact: readContact(text),
+    contact: readContact(text, links),
   };
 }

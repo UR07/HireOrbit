@@ -85,7 +85,8 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
     // One at a time keeps memory steady when many resumes are chosen.
     for (const file of files) {
       try {
-        added.push(parseResume(await readResumeFile(file), file.name, `u${nextId.current++}`));
+        const { text, links } = await readResumeFile(file);
+        added.push(parseResume(text, file.name, `u${nextId.current++}`, { links }));
       } catch (error) {
         const message = error instanceof ResumeFileError ? error.message : "This resume could not be read.";
         failed.push({ fileName: file.name, message });
