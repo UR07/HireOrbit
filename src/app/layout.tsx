@@ -6,7 +6,7 @@ import "./globals.css";
 const font = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font" });
 
 export const metadata: Metadata = {
-  title: "Candidate matching prototype",
+  title: "HireOrbit",
   description: "Paste a job description and get a ranked shortlist with the reasons behind each match.",
   robots: { index: false, follow: false },
 };

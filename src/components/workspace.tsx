@@ -70,7 +70,7 @@ export function Workspace() {
   return (
     <>
       <header className="top">
-        <h1>Candidate matching</h1>
+        <h1>HireOrbit</h1>
         <p>Prototype. The sample people are invented, and resumes you add stay in this browser tab.</p>
       </header>
 

@@ -1,4 +1,4 @@
-# Candidate matching app
+# HireOrbit
 
 Recruiters paste a job description and get a ranked shortlist, with the resume line behind every match. This is the first step of the build plan: a working prototype of the matching.
 
