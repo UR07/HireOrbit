@@ -38,6 +38,9 @@ export default function Page() {
         <h2>Changing or deleting your data</h2>
         <p>Candidates can replace, pause or delete their profile at any time from the Candidate page. Deleting removes the profile, the login and the record of who opened it. A report you made about a recruiter stays, without your profile attached, because it helps protect others.</p>
         <p>We keep other data while the account exists. A recruiter who has your contact details may still have their own copy, so ask them to delete it too.</p>
+
+        <h2>Contact</h2>
+        <p>For any question about your data, or to close a recruiter account, write to <a href="mailto:umangraj879@gmail.com">umangraj879@gmail.com</a>.</p>
       </main>
     </>
   );
