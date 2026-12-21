@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account-store";
 import "./globals.css";
@@ -17,7 +18,10 @@ export const viewport: Viewport = { themeColor: "#17324d" };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={font.variable}>
-      <body><AccountProvider>{children}</AccountProvider></body>
+      <body>
+        <AccountProvider>{children}</AccountProvider>
+        <footer className="foot"><Link href="/privacy">Privacy policy</Link></footer>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = { title: "Privacy | HireOrbit" };
+
+export default function Page() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="form-page policy">
+        <h1>Privacy policy</h1>
+        <p className="lead">HireOrbit introduces candidates to recruiters. This page says what we keep, who sees it and how to remove it.</p>
+        <p className="hint">Last updated 22 December 2026. HireOrbit is a private trial.</p>
+
+        <h2>Signing in</h2>
+        <p>You sign in with an email code or with Google. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. We cannot read your Gmail, contacts or files.</p>
+
+        <h2>If you are a candidate</h2>
+        <ul>
+          <li>Your resume is read in your browser. The file itself is not uploaded or kept.</li>
+          <li>We keep the profile you check and save: name, email, phone and LinkedIn if you add them, location, experience, projects, skills, education, notice period and expected salary.</li>
+          <li>Approved recruiters who have posted a job can see your name and work profile. They can open only the contact details you chose to share.</li>
+          <li>We record which recruiter opened your contact details, for which job and when, and show that to you.</li>
+          <li>If you report a recruiter, our reviewers see your reason and note.</li>
+        </ul>
+
+        <h2>If you are a recruiter</h2>
+        <ul>
+          <li>We keep your name, job title, work email, company, website, the company proof you give and the jobs you post.</li>
+          <li>Our reviewers use these to decide whether to approve you.</li>
+          <li>Candidates whose contact details you open can see your name, company, website and the job title.</li>
+          <li>Resumes you add for matching are read in your browser and are not saved by HireOrbit.</li>
+        </ul>
+
+        <h2>Who else handles the data</h2>
+        <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Both keep technical records, such as IP addresses, to run and protect their services. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in until you sign out.</p>
+
+        <h2>Changing or deleting your data</h2>
+        <p>Candidates can replace, pause or delete their profile at any time from the Candidate page. Deleting removes the profile, the login and the record of who opened it. A report you made about a recruiter stays, without your profile attached, because it helps protect others.</p>
+        <p>We keep other data while the account exists. A recruiter who has your contact details may still have their own copy, so ask them to delete it too.</p>
+      </main>
+    </>
+  );
+}
