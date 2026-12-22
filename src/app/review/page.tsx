@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Review | HireOrbit" };
 export default function Page() {
   return (
     <>
-      <SiteHeader side="Reviewer" />
+      <SiteHeader />
       <ReviewDesk />
     </>
   );

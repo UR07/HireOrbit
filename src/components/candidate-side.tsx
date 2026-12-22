@@ -6,6 +6,7 @@ import { accountClient, callAccount } from "@/lib/accounts/client";
 import type { ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account } from "./account-store";
 import { CandidateSignup } from "./candidate-signup";
+import { BinMark, FileMark, PauseMark, PlayMark } from "./marks";
 import { SideLock } from "./side-lock";
 import { AccountProblem, SignIn } from "./sign-in";
 
@@ -36,7 +37,7 @@ function Looking() {
 type Opened = { id: string; recruiter: string; company: string; website: string; job: string; openedAt: string; reported: boolean };
 
 function Profile({ email, candidate }: { email: string; candidate: NonNullable<Account["candidate"]> }) {
-  const { refresh, signOut } = useAccounts();
+  const { refresh } = useAccounts();
   const { busy, problem, run } = useAction();
   const [opens, setOpens] = useState<Opened[]>();
   const [confirming, setConfirming] = useState(false);
@@ -84,16 +85,15 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
 
       {problem && <p className="field-problem" role="alert">{problem}</p>}
       <div className="form-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={() => run(async () => { await callAccount("set_paused", { paused: !paused }); await refresh(); })}>{paused ? "Turn my profile on" : "Pause my profile"}</button>
-        <button type="button" className="secondary" onClick={() => setEditing(true)}>Replace my resume</button>
-        <button type="button" className="text-button" onClick={signOut}>Sign out</button>
+        <button type="button" className="secondary" disabled={busy} onClick={() => run(async () => { await callAccount("set_paused", { paused: !paused }); await refresh(); })}>{paused ? <><PlayMark />Turn my profile on</> : <><PauseMark />Pause my profile</>}</button>
+        <button type="button" className="secondary" onClick={() => setEditing(true)}><FileMark />Replace my resume</button>
         {confirming ? (
           <>
-            <button type="button" className="secondary danger" disabled={busy} onClick={() => run(async () => { await callAccount("delete_my_account"); await accountClient()?.auth.signOut({ scope: "local" }); })}>Yes, delete everything</button>
+            <button type="button" className="secondary danger" disabled={busy} onClick={() => run(async () => { await callAccount("delete_my_account"); await accountClient()?.auth.signOut({ scope: "local" }); })}><BinMark />Yes, delete everything</button>
             <button type="button" className="text-button" onClick={() => setConfirming(false)}>Keep it</button>
           </>
         ) : (
-          <button type="button" className="text-button" onClick={() => setConfirming(true)}>Delete my account</button>
+          <button type="button" className="text-button danger" onClick={() => setConfirming(true)}><BinMark />Delete my account</button>
         )}
       </div>
       <p className="safety"><strong>Never pay for a job.</strong> A real recruiter will not ask you for a fee, a deposit, an OTP or bank details.</p>

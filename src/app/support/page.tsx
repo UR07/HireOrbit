@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SideLink } from "@/components/side-lock";
 import { SiteHeader } from "@/components/site-header";
 import { SupportLink } from "@/components/support-link";
 import { SUPPORT_EMAIL } from "@/lib/pages";
@@ -27,7 +28,7 @@ export default function Page() {
           <section>
             <h2>Report a recruiter</h2>
             <p>Asked for money? Do not pay. Report them from your Candidate page, next to the company that opened your details.</p>
-            <Link className="secondary" href="/candidate">Go to the Candidate page</Link>
+            <SideLink side="candidate" className="secondary">Go to the Candidate page</SideLink>
           </section>
           <section>
             <h2>Read the FAQ</h2>

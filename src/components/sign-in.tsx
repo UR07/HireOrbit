@@ -6,6 +6,7 @@ import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import { useAccounts, useAction } from "./account-store";
 import { Field } from "./field";
 import { GoogleMark, LinkedInMark } from "./marks";
+import { SignOut } from "./sign-out";
 
 type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; providers?: Provider[]; workOnly?: boolean };
 
@@ -87,26 +88,26 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
 
 /** Shown when the person is signed in with an account that belongs to another part of the app. */
 export function WrongSide({ title, message }: { title: string; message: string }) {
-  const { account, signOut } = useAccounts();
+  const { account } = useAccounts();
   return (
     <main className="form-page">
       <h1>{title}</h1>
       <p className="lead">{message} You are signed in as {account?.email}.</p>
-      <p className="form-actions spaced"><button type="button" className="secondary" onClick={signOut}>Sign out</button></p>
+      <p className="form-actions spaced"><SignOut /></p>
     </main>
   );
 }
 
 /** The account could not be loaded, so nothing else can be decided yet. */
 export function AccountProblem() {
-  const { problem, refresh, signOut } = useAccounts();
+  const { problem, refresh } = useAccounts();
   return (
     <main className="form-page">
       <h1>Your account did not load</h1>
       <p className="lead" role="alert">{problem}</p>
       <p className="form-actions spaced">
         <button type="button" className="primary" onClick={refresh}>Try again</button>
-        <button type="button" className="text-button" onClick={signOut}>Sign out</button>
+        <SignOut />
       </p>
     </main>
   );

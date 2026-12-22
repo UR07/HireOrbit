@@ -14,7 +14,7 @@ import { Field, focusFirstProblem } from "./field";
 const SHARES: [ContactMethod, string][] = [["linkedin", "LinkedIn"], ["email", "Email"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"]];
 
 export function CandidateSignup({ email, onCancel }: { email: string; onCancel?: () => void }) {
-  const { refresh, signOut } = useAccounts();
+  const { refresh } = useAccounts();
   const { busy, problem, run } = useAction();
   const [resume, setResume] = useState<Candidate>();
   const [details, setDetails] = useState<CandidateDetails>();
@@ -61,9 +61,7 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
           <h2>No resume ready?</h2>
           <p>Open your own LinkedIn profile on a computer, choose Resources or More, then Save to PDF. Add that file here.</p>
         </div>
-        <p className="form-actions spaced">
-          {onCancel ? <button type="button" className="text-button" onClick={onCancel}>Keep my current profile</button> : <button type="button" className="text-button" onClick={signOut}>Sign out of {email}</button>}
-        </p>
+        {onCancel ? <p className="form-actions spaced"><button type="button" className="text-button" onClick={onCancel}>Keep my current profile</button></p> : <p className="hint spaced">Signed in as {email}</p>}
       </main>
     );
   }

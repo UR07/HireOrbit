@@ -55,3 +55,11 @@ export function SparkMark() {
     </svg>
   );
 }
+
+const line = { ...box, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+export const SignOutMark = () => <svg {...line}><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" /></svg>;
+export const PauseMark = () => <svg {...line}><path d="M8 5v14M16 5v14" /></svg>;
+export const PlayMark = () => <svg {...line}><path d="M7 5l12 7-12 7z" /></svg>;
+export const FileMark = () => <svg {...line}><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM13 3v6h6M12 17v-5M9.5 14l2.5-2.5 2.5 2.5" /></svg>;
+export const BinMark = () => <svg {...line}><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" /></svg>;

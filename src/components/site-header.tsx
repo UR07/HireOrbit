@@ -1,12 +1,11 @@
-import Link from "next/link";
+import { Brand } from "./brand";
 import { SiteMenu } from "./site-menu";
 
-export function SiteHeader({ side }: { side?: "Recruiter" | "Candidate" | "Reviewer" }) {
+export function SiteHeader({ canSwitch = false }: { canSwitch?: boolean }) {
   return (
     <header className="top">
-      <Link href="/" className="brand"><img src="/logo-on-dark.svg" alt="" width={40} height={40} />HireOrbit</Link>
-      {side && <span>{side}</span>}
-      <SiteMenu canSwitch={Boolean(side)} />
+      <Brand />
+      <SiteMenu canSwitch={canSwitch} />
     </header>
   );
 }

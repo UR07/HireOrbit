@@ -55,11 +55,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       // Ignore an answer that arrives after the person signed out or changed.
       if (person.current !== asked) return;
       setAccount(loaded);
+      // A finished account decides the side, whatever this device noted before.
+      const own = sideOf(loaded, rememberedSide());
+      if (own) keepSide(own);
       setProblem("");
     } catch (error) {
       if (person.current === asked) setProblem((error as AccountError).message);
     }
-  }, []);
+  }, [keepSide]);
 
   useEffect(() => {
     const supabase = accountClient();

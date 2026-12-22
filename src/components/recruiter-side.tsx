@@ -49,7 +49,7 @@ function Recruiting() {
 }
 
 function Live({ account, recruiter }: { account: Account; recruiter: NonNullable<Account["recruiter"]> }) {
-  const { refresh, signOut } = useAccounts();
+  const { refresh } = useAccounts();
   const { problem, run } = useAction();
   const [people, setPeople] = useState<Candidate[]>([]);
   const approved = recruiter.status === "approved";
@@ -78,7 +78,6 @@ function Live({ account, recruiter }: { account: Account; recruiter: NonNullable
           <p><strong>{recruiter.company} is under review.</strong> Post your jobs now and try them on sample people. Real candidates appear once a person approves your company.</p>
         )}
         {!approved && <button type="button" className="secondary" onClick={refresh}>Check again</button>}
-        <button type="button" className="text-button" onClick={signOut}>Sign out</button>
         {problem && <p className="field-problem" role="alert">{problem}</p>}
       </div>
       <Workspace

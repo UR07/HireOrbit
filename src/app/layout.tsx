@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#0d0a1f" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={font.variable}>
+    <html lang="en" className={font.variable} suppressHydrationWarning>
       <body>
         <AccountProvider>{children}</AccountProvider>
         <footer className="foot">

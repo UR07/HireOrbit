@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Candidate | HireOrbit" };
 export default function Page() {
   return (
     <>
-      <SiteHeader side="Candidate" />
-      <CandidateSide />
+      <SiteHeader canSwitch />
+      <div className="for-candidates"><CandidateSide /></div>
     </>
   );
 }

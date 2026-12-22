@@ -34,7 +34,6 @@ export function ReviewDesk() {
 }
 
 function Queue() {
-  const { signOut } = useAccounts();
   const { problem, run } = useAction();
   const [entries, setEntries] = useState<Entry[]>();
   const load = async () => setEntries(await callAccount<Entry[]>("review_queue"));
@@ -60,7 +59,6 @@ function Queue() {
       )}
       <div className="form-actions spaced">
         <button type="button" className="secondary" onClick={() => run(load)}>Refresh</button>
-        <button type="button" className="text-button" onClick={signOut}>Sign out</button>
       </div>
     </main>
   );

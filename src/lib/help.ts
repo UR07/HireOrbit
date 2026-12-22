@@ -37,7 +37,7 @@ export const HELP: { group: string; items: Help[] }[] = [
       { question: "How is the score worked out?", answer: "From skills, experience, similar work and practical points such as city and notice period. AI matching compares what the work means, so people who use other words are found too. Treat it as a starting point, and always read the profile yourself.", link: { href: "/how-it-works", name: "See how the points are shared" }, words: "scoring points rank ranking match matching calculated percentage algorithm" },
       { question: "How does HireOrbit use AI?", answer: "An AI model compares the work in a profile with the work in the job, so the same work in other words still counts. It runs in your browser, so profiles are not sent to an AI company. It suggests people and never rejects anyone.", link: { href: "/privacy", name: "Read how AI is used" }, words: "hireorbit use ai artificial intelligence machine learning model meaning smart training data" },
       { question: "Can I use resumes I already have?", answer: "Yes. Add them on the Recruiter page and they are ranked next to everyone else. They are read in your browser and are not saved.", words: "own import bulk upload cvs database" },
-      { question: "Can one account be both a recruiter and a candidate?", answer: "No. While you are signed in on one side, the other side is closed on that device. Sign out first, then use a different email address.", words: "both switch two sides same email" },
+      { question: "Can one account be both a recruiter and a candidate?", answer: "No. While you are signed in on one side, HireOrbit always opens your own page. Sign out first, then use a different email address.", words: "both switch two sides same email" },
     ],
   },
   {
