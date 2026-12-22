@@ -42,7 +42,7 @@ export const HELP: { group: string; items: Help[] }[] = [
   {
     group: "Signing in",
     items: [
-      { question: "I cannot sign in. What should I do?", answer: "Candidates can use Google, LinkedIn or an email code. Recruiters use LinkedIn or a code sent to their company email. If a code does not arrive, look in your spam folder, or use a sign in button instead.", words: "login log signin password code otp google linkedin error working problem issue not arrive received stuck" },
+      { question: "I cannot sign in. What should I do?", answer: "If you are looking for a job, press the Google or LinkedIn button on the Candidate page. If you are hiring, press the LinkedIn button on the Recruiter page. If you asked for an email code and it has not come, look in your spam folder.", words: "login log signin password code otp google linkedin error working problem issue not arrive received stuck" },
     ],
   },
 ];
@@ -57,6 +57,26 @@ function wordsOf(text: string) {
 }
 
 const KNOWN = EVERY.map((help) => ({ help, words: wordsOf(`${help.question} ${help.words}`) }));
+
+export type Reply = { text?: string; answers: Help[]; showTopics?: boolean; showContact?: boolean };
+
+const GREETING = /^\W*(hi+|hello|hey|namaste|good (morning|afternoon|evening))\b/i;
+const THANKS = /\b(thanks?|thank you|thx|dhanyavaad|shukriya)\b/i;
+const WANTS_SUPPORT = /\b(human|agent|representative|customer care|support team|contact support|(talk|speak|chat) (to|with))\b/i;
+const NOT_SOLVED = /\bstill\b|\b(did ?n[o']?t|does ?n[o']?t|not) (help|solve|fix)|\bnot (helpful|solved|fixed|resolved)\b|\b(useless|unresolved)\b/i;
+const CONFUSED = /\b(did ?n[o']?t|do ?n[o']?t|did not|do not|can ?n?[o']?t|not) (understand|understood|get it|follow)|\b(confus\w*|unclear|not clear|samajh)\b/i;
+
+/** What the chat says back. It always gives the person a next step. */
+export function replyTo(text: string): Reply {
+  if (WANTS_SUPPORT.test(text)) return { text: "Of course. Please email HireOrbit support and tell us what you need help with.", answers: [], showContact: true };
+  if (NOT_SOLVED.test(text)) return { text: "I am sorry this is not solved yet. Please send the details to HireOrbit support, and we will look into it for you.", answers: [], showContact: true };
+  const answers = findHelp(text);
+  if (answers.length > 0) return { answers };
+  if (CONFUSED.test(text)) return { text: "I am sorry that was not clear. Please choose the topic closest to your question, or contact HireOrbit support and we will guide you.", answers: [], showTopics: true, showContact: true };
+  if (THANKS.test(text)) return { text: "You are welcome! Is there anything else I can help you with?", answers: [] };
+  if (GREETING.test(text)) return { text: "Hello! Please type your question, or choose a topic below.", answers: [], showTopics: true };
+  return { text: "Thank you for your question. Our support can help you best with this one. Please send us the details by email, or choose a topic below.", answers: [], showTopics: true, showContact: true };
+}
 
 /** The closest questions, best first: one, or two when they fit equally well. Empty when nothing fits. */
 export function findHelp(text: string): Help[] {

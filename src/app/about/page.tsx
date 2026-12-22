@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ChooseSide } from "@/components/choose-side";
 import { SiteHeader } from "@/components/site-header";
-import { SUPPORT_LINK } from "@/lib/pages";
+import { SupportLink } from "@/components/support-link";
 
 export const metadata: Metadata = { title: "About | HireOrbit" };
 
@@ -34,7 +34,7 @@ export default function Page() {
           <p><strong>Umang Raj</strong> is a Quality Engineer (SDET) and the developer of HireOrbit.</p>
           <p className="contact">
             {LINKS.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noreferrer">{name}</a>)}
-            <a href={SUPPORT_LINK}>Email</a>
+            <SupportLink>Email</SupportLink>
           </p>
         </section>
         <ChooseSide title="Which side are you on?" />

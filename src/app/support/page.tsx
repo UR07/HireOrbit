@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { SUPPORT_EMAIL, SUPPORT_LINK } from "@/lib/pages";
+import { SupportLink } from "@/components/support-link";
+import { SUPPORT_EMAIL } from "@/lib/pages";
 
 export const metadata: Metadata = { title: "Support | HireOrbit" };
 
@@ -11,7 +12,7 @@ export default function Page() {
       <SiteHeader />
       <main className="form-page">
         <h1>How can we help?</h1>
-        <p className="lead">Get an answer now, or write to a person.</p>
+        <p className="lead">Get an answer now, or contact our support.</p>
         <div className="help-ways">
           <section>
             <h2>Ask the help chat</h2>
@@ -21,7 +22,7 @@ export default function Page() {
           <section>
             <h2>Email support</h2>
             <p>Tell us what you were doing and what went wrong. Never send passwords or bank details.</p>
-            <a className="secondary" href={SUPPORT_LINK}>{SUPPORT_EMAIL}</a>
+            <SupportLink className="secondary">{SUPPORT_EMAIL}</SupportLink>
           </section>
           <section>
             <h2>Report a recruiter</h2>

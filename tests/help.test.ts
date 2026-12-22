@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findHelp, HELP } from "@/lib/help";
+import { findHelp, HELP, replyTo } from "@/lib/help";
 
 describe("the help chat", () => {
   it.each([
@@ -25,5 +25,25 @@ describe("the help chat", () => {
   it("says nothing when it does not know", () => {
     expect(findHelp("what is the weather")).toEqual([]);
     expect(findHelp("???")).toEqual([]);
+  });
+
+  it.each([
+    ["i didnt understand", /not clear/],
+    ["I didn't understand", /not clear/],
+    ["I don't get it", /not clear/],
+    ["it still does not work", /not solved yet/],
+    ["that did not help", /not solved yet/],
+    ["can I talk to someone", /^Of course/],
+    ["what is the weather", /^Thank you for your question/],
+  ])("gives a next step for: %s", (asked, text) => {
+    const reply = replyTo(asked);
+    expect(reply.text).toMatch(text);
+    expect(reply.showContact).toBe(true);
+  });
+
+  it("greets people, and answers a question that begins with a greeting", () => {
+    expect(replyTo("hello").showTopics).toBe(true);
+    expect(replyTo("thank you").text).toMatch(/welcome/);
+    expect(replyTo("hi, I cannot sign in").answers).toHaveLength(1);
   });
 });
