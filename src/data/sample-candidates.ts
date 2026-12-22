@@ -153,6 +153,72 @@ const drafts: Draft[] = [
     roles: [job("UI/UX Designer", "Inkwell Digital", 2, "Designed app screens in Figma after user interviews", "Made wireframes and prototypes for a food delivery app")],
     skills: ["Figma, Adobe XD, Photoshop, user research"],
   },
+  // One or two people for every other kind of work in the role list
+  {
+    id: "s25", name: "Kavya Bhat", yearsExperience: 2, location: "Bengaluru", expectedSalaryLpa: 12, noticeDays: 30, course: "MBA", shares: ["email", "phone"],
+    roles: [job("Product Manager", "Fernway Apps", 2, "Owned the product roadmap and wrote user stories for a booking app", "Ran stakeholder management and project planning for three launches")],
+    skills: ["Agile, Jira, data analysis, requirement gathering"],
+  },
+  {
+    id: "s26", name: "Nikhil Bansal", yearsExperience: 3, location: "Delhi NCR", expectedSalaryLpa: 14, noticeDays: 30, course: "B.Tech Computer Science", shares: ["email", "phone"],
+    roles: [job("DevOps Engineer", "Skyledger Cloud", 3, "Ran Docker and Kubernetes on AWS for 40 services", "Automated releases with Jenkins and Terraform on Linux")],
+    skills: ["Python, computer networking, CI/CD"],
+  },
+  {
+    id: "s27", name: "Irfan Ali", yearsExperience: 3, location: "Mumbai", expectedSalaryLpa: 5, noticeDays: 15, course: "BBA Logistics", shares: ["email", "phone"],
+    roles: [job("Logistics Executive", "Portside Movers", 3, "Planned dispatch planning and freight for 60 shipments a day", "Handled inventory management and purchase orders with vendors")],
+    skills: ["Excel, supply chain, warehouse management, process improvement"],
+  },
+  {
+    id: "s28", name: "Bhavna Kaul", yearsExperience: 2.5, location: "Jaipur", expectedSalaryLpa: 4, noticeDays: 15, course: "B.Com", shares: ["email", "phone"],
+    roles: [job("Office Administrator", "Marigold Offices", 2.5, "Ran office administration and the front desk for 80 people", "Did calendar management, travel bookings and data entry")],
+    skills: ["MS Office, Excel, English"],
+  },
+  {
+    id: "s29", name: "Ishaan Roy", yearsExperience: 2, location: "Kolkata", expectedSalaryLpa: 7, noticeDays: 30, course: "LL.B", shares: ["email", "phone"],
+    roles: [job("Legal Executive", "Banyan Legal", 2, "Drafted contracts for software and property deals", "Did legal research and prepared court filings")],
+    skills: ["Contract drafting, company law, English"],
+  },
+  {
+    id: "s30", name: "Shalini Thomas", yearsExperience: 3, location: "Kochi", expectedSalaryLpa: 4, noticeDays: 30, course: "B.Ed. English", shares: ["email", "phone"],
+    roles: [job("School Teacher", "Lotus Grove School", 3, "Taught classes of 40 students in English", "Wrote lesson plans and led exam preparation")],
+    skills: ["Teaching, student assessment, counselling, English"],
+  },
+  {
+    id: "s31", name: "Reena Joseph", yearsExperience: 2, location: "Chennai", expectedSalaryLpa: 4, noticeDays: 30, course: "B.Sc. Nursing", shares: ["email", "phone"],
+    roles: [job("Staff Nurse", "Harbour Light Hospital", 2, "Gave patient care on a ward of 30 beds", "Checked vital signs and did wound care")],
+    skills: ["Nursing, English, Hindi"],
+  },
+  {
+    id: "s32", name: "Tenzin Dorji", yearsExperience: 3, location: "Goa", expectedSalaryLpa: 5, noticeDays: 15, course: "Diploma in Hotel Management", shares: ["email", "phone"],
+    roles: [job("Hotel Front Desk Executive", "Coral Bay Hotel", 3, "Led guest relations at the front desk for 90 rooms", "Helped with table service and housekeeping in peak season")],
+    skills: ["Guest service, food safety, MS Office, English"],
+  },
+  {
+    id: "s33", name: "Harpreet Gill", yearsExperience: 3, location: "Chandigarh", expectedSalaryLpa: 6, noticeDays: 30, course: "B.E. Civil Engineering", shares: ["email", "phone"],
+    roles: [job("Civil Site Engineer", "Ridgeline Builders", 3, "Ran site supervision for two apartment towers", "Prepared drawings in AutoCAD and BOQ sheets")],
+    skills: ["Quantity estimation, structural design, workplace safety, Excel"],
+  },
+  {
+    id: "s34", name: "Mahesh Yadav", yearsExperience: 2.5, location: "Lucknow", expectedSalaryLpa: 3, noticeDays: 7, course: "ITI Electrician", shares: ["email", "phone"],
+    roles: [job("Electrician", "Brightwire Services", 2.5, "Did electrical wiring in 200 homes", "Handled preventive maintenance of pumps and panels")],
+    skills: ["Electrical work, safety audits, Hindi"],
+  },
+  {
+    id: "s35", name: "Santosh More", yearsExperience: 2, location: "Pune", expectedSalaryLpa: 4, noticeDays: 15, course: "B.Sc. Hotel Management", shares: ["email", "phone"],
+    roles: [job("Chef", "Copper Pot Kitchen", 2, "Led food preparation for 150 meals a day", "Kept hygiene standards and kitchen inventory")],
+    skills: ["Cooking, menu planning, food safety"],
+  },
+  {
+    id: "s36", name: "Sofia Pereira", yearsExperience: 3, location: "Mumbai", expectedSalaryLpa: 9, noticeDays: 30, course: "MBA Finance", shares: ["email", "phone"],
+    roles: [job("Financial Analyst", "Oakfield Capital", 3, "Built budgeting and forecasting models in Excel", "Prepared balance sheet reports and Power BI dashboards")],
+    skills: ["Financial modelling, financial reporting, SQL"],
+  },
+  {
+    id: "s37", name: "Zoya Ansari", yearsExperience: 2, location: "Hyderabad", expectedSalaryLpa: 12, noticeDays: 30, course: "M.Sc. Statistics", shares: ["email", "phone"],
+    roles: [job("Data Scientist", "Kitefin Analytics", 2, "Built machine learning models in Python that predict late payments", "Used SQL and hypothesis testing to explain results")],
+    skills: ["pandas, statistics, generative AI, Docker"],
+  },
 ];
 
 export const SAMPLE_CANDIDATES: Candidate[] = drafts.map(({ course, shares, certificates = [], projects = [], ...rest }) => ({
@@ -162,6 +228,8 @@ export const SAMPLE_CANDIDATES: Candidate[] = drafts.map(({ course, shares, cert
   projects,
   courses: [{ name: course }],
   contact: {
+    // The LinkedIn home page, because a made up profile link could belong to a real person.
+    linkedin: "https://www.linkedin.com/",
     ...(shares.includes("email") && { email: `${rest.name.toLowerCase().replace(/\s+/g, ".")}@example.com` }),
     ...(shares.includes("phone") && { phone: `+91 00000 000${rest.id.slice(1)}` }),
   },

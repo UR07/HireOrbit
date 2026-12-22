@@ -19,7 +19,7 @@ export const HELP: { group: string; items: Help[] }[] = [
   {
     group: "For candidates",
     items: [
-      { question: "Is it only for software testing?", answer: "No. HireOrbit also reads skills in development, data analytics, design, sales, marketing, finance, HR and customer support.", words: "tech non nontech field fields roles role developer analyst industry kind type categories" },
+      { question: "Is it only for software testing?", answer: "No. It covers tech and non tech jobs, from software, data and design to sales, finance, HR, teaching, nursing, hotels, construction and skilled trades. Recruiters can start from more than 120 roles, or paste their own.", words: "tech non nontech field fields roles role developer analyst industry kind type categories" },
       { question: "Which cities does it cover?", answer: "All of India. Pick your city when you make your profile. If your town is not in the list, choose the nearest city, and tick the box if you are willing to move for work.", words: "city town location india state bangalore bengaluru delhi mumbai hyderabad pune chennai kolkata remote relocate where" },
       { question: "Does it cost candidates anything?", answer: "No. HireOrbit is free for candidates.", words: "candidate price pricing charge free fees subscription jobseeker" },
       { question: "I am a fresher. Can I join?", answer: "Yes. Freshers have their own list, where projects and internships count more than years of work.", words: "freshers student graduate college internship intern experience beginner" },
@@ -31,7 +31,7 @@ export const HELP: { group: string; items: Help[] }[] = [
   {
     group: "For recruiters",
     items: [
-      { question: "How do I post a job?", answer: "Open the Recruiter page and sign in. Paste the job description, correct anything HireOrbit read wrongly, and you see the people who fit, with the reasons.", link: { href: "/recruiter", name: "Open the Recruiter page" }, words: "recruiter hire hiring vacancy opening jd description candidates people find employer company" },
+      { question: "How do I post a job?", answer: "Open the Recruiter page and sign in. Choose Tech or Non tech and a role, or paste your own job description. Correct anything HireOrbit read wrongly, and you see the people who fit, with the reasons.", link: { href: "/recruiter", name: "Open the Recruiter page" }, words: "recruiter hire hiring vacancy opening jd description candidates people find employer company" },
       { question: "What does it cost recruiters?", answer: "There is nothing to pay today.", words: "recruiter price pricing charge free fees subscription plan company hiring" },
       { question: "Can I try it before I am approved?", answer: "Yes. The Recruiter page has a demo with invented people that needs no sign in.", link: { href: "/recruiter", name: "Open the Recruiter page" }, words: "demo sample test trial approval pending waiting" },
       { question: "How is the score worked out?", answer: "From skills, experience, similar work and practical points such as city and notice period. Treat it as a starting point, and always read the profile yourself.", link: { href: "/how-it-works", name: "See how the points are shared" }, words: "scoring points rank ranking match matching calculated percentage algorithm ai" },

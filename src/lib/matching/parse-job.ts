@@ -1,4 +1,4 @@
-import { findSkills, getSkill } from "./skills";
+import { findSkills, getSkill, locateSkill } from "./skills";
 import type { Family, JobRequirements, RequiredSkill } from "./types";
 import { findCity, titleFamily } from "./vocabulary";
 
@@ -12,7 +12,7 @@ function readTitle(lines: string[]): string {
     const labelled = line.match(LABELLED_TITLE);
     if (labelled) return labelled[1].trim();
   }
-  const hiring = lines.join("\n").match(/\b(?:hiring|looking for|seeking)\s+(?:an?\s+)?((?:[\p{L}/&]+\s+){0,5}?(?:engineer|developer|tester|sdet|analyst|designer|executive|accountant|manager|associate|specialist|recruiter|representative|writer|lead))\b/iu);
+  const hiring = lines.join("\n").match(/\b(?:hiring|looking for|seeking)\s+(?:an?\s+)?((?:[\p{L}/&]+\s+){0,5}?(?:engineer|developer|tester|sdet|analyst|designer|executive|accountant|manager|associate|specialist|recruiter|representative|writer|lead|teacher|tutor|lecturer|counsellor|nurse|pharmacist|physiotherapist|technician|chef|driver|officer|supervisor|coordinator|assistant|operator|consultant|advisor|administrator|receptionist|secretary|surveyor|inspector|electrician|plumber|welder|tailor|beautician|guard|telecaller))\b/iu);
   const first = lines[0] ?? "";
   if (first.length <= 70 && !/[.!?]$/.test(first) && titleFamily(first)) return first;
   if (hiring) return hiring[1].trim();
@@ -55,6 +55,28 @@ export function jobFamily(title: string, skills: RequiredSkill[]): Family | unde
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/** Fields whose words also describe a company, as in "we are a logistics company". */
+const COMPANY_WORDS: Family[] = ["product", "hr", "operations", "legal", "education", "healthcare", "hospitality", "core", "trades"];
+const MOST_OTHER_WORDS = 3;
+
+/** The skills a sentence asks for. One of the fields above counts for another kind of job only when the sentence says little else. */
+function skillsAskedFor(sentence: string, field: Family | undefined): string[] {
+  const ids = findSkills(sentence);
+  const mayBeCompany = (id: string) => {
+    const { family } = getSkill(id);
+    return family !== "general" && family !== field && COMPANY_WORDS.includes(family);
+  };
+  if (!field || !ids.some(mayBeCompany)) return ids;
+
+  let rest = sentence;
+  for (const id of ids) {
+    const span = locateSkill(id, rest);
+    if (span) rest = `${rest.slice(0, span[0])} ${rest.slice(span[1])}`;
+  }
+  const otherWords = rest.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
+  return otherWords <= MOST_OTHER_WORDS ? ids : ids.filter((id) => !mayBeCompany(id));
+}
+
 /** Turns a pasted job description into requirements the recruiter can correct. */
 export function parseJob(text: string): JobRequirements {
   const lines = text
@@ -62,6 +84,8 @@ export function parseJob(text: string): JobRequirements {
     .map((line) => line.replace(/^[\s•·▪●*\-–—]+/, "").trim())
     .filter(Boolean);
 
+  const title = readTitle(lines);
+  const field = titleFamily(title);
   const needs = new Map<string, RequiredSkill["need"]>();
   let niceSection = false;
   for (const line of lines) {
@@ -71,13 +95,12 @@ export function parseJob(text: string): JobRequirements {
     // Judge each sentence by itself, so one "a plus" does not soften the whole line.
     for (const sentence of line.split(/(?<=[.;!?])\s+/)) {
       const need = niceSection || NICE_INLINE.test(sentence) ? "nice" : "must";
-      for (const id of findSkills(sentence)) {
+      for (const id of skillsAskedFor(sentence, field)) {
         if (needs.get(id) !== "must") needs.set(id, need);
       }
     }
   }
 
-  const title = readTitle(lines);
   const skills = [...needs].map(([id, need]): RequiredSkill => ({ id, need, essential: false }));
   const years = readYears(text);
   return {

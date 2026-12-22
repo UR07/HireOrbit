@@ -1,39 +1,43 @@
-import { useState } from "react";
-import { callLink, gmailLink, mailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { callLink, gmailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
 import { getSkill, locateSkill } from "@/lib/matching/skills";
 import { useAction } from "./account-store";
 import type { Candidate, ContactMethod, MatchResult, SkillMatch } from "@/lib/matching/types";
 
 type OpenContact = (candidateId: string) => Promise<Candidate["contact"]>;
-type Props = { result: MatchResult; rank: number; jobTitle: string; openContact?: OpenContact; openAtFirst?: boolean };
+type Props = { result: MatchResult; rank: number; jobTitle: string; openContact?: OpenContact };
 
-function Evidence({ match }: { match: SkillMatch }) {
-  if (!match.evidence) return null;
-  const span = locateSkill(match.relatedTo ?? match.id, match.evidence);
-  if (!span) return <q>{match.evidence}</q>;
-  return (
-    <q>
-      {match.evidence.slice(0, span[0])}
-      <mark>{match.evidence.slice(...span)}</mark>
-      {match.evidence.slice(span[1])}
-    </q>
-  );
+/** A line from the profile, with every skill it proves marked. */
+function Proof({ line, ids }: { line: string; ids: string[] }) {
+  const spans = ids.flatMap((id) => locateSkill(id, line) ? [locateSkill(id, line)!] : []).sort((a, b) => a[0] - b[0]);
+  const pieces: ReactNode[] = [];
+  let at = 0;
+  for (const [start, end] of spans) {
+    if (start < at) continue;
+    pieces.push(line.slice(at, start), <mark key={start}>{line.slice(start, end)}</mark>);
+    at = end;
+  }
+  return <q>{pieces}{line.slice(at)}</q>;
 }
 
-const STATUS: Record<SkillMatch["status"], string> = {
-  shown: "Shown in work",
-  listed: "Listed only",
-  related: "Related skill",
-  missing: "Not found",
-};
+/** The profile lines that prove the most needed skills, best first. */
+function proofLines(skills: SkillMatch[]) {
+  const lines = new Map<string, string[]>();
+  for (const { id, status, evidence } of skills) {
+    if (status === "shown" && evidence) lines.set(evidence, [...(lines.get(evidence) ?? []), id]);
+  }
+  return [...lines].map(([line, ids]) => ({ line, ids })).sort((a, b) => b.ids.length - a.ids.length);
+}
 
 const METHOD_LABELS: Record<ContactMethod, string> = { linkedin: "LinkedIn", email: "Gmail", phone: "Call", whatsapp: "WhatsApp" };
+
+/** LinkedIn, Gmail and Call. WhatsApp appears only when it is the one way to use the number. */
+const METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
 
 type ContactProps = { candidate: Candidate; jobTitle: string; proven: string[]; openContact?: OpenContact };
 
 function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
   const [opened, setOpened] = useState<Candidate["contact"]>();
-  const [copied, setCopied] = useState(false);
   const { busy, problem, run } = useAction();
   const contact = opened ?? candidate.contact;
   const { linkedin, email, phone, whatsapp } = contact;
@@ -70,9 +74,10 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
   }
 
   if (!opened && candidate.shares?.length && openContact) {
+    const methods = METHODS.filter((method) => candidate.shares!.includes(method) && (method !== "whatsapp" || !candidate.shares!.includes("phone")));
     return (
       <div className="contact">
-        {candidate.shares.map((method) => <button key={method} type="button" disabled={busy} onClick={() => openWith(method)}>{METHOD_LABELS[method]}</button>)}
+        {methods.map((method) => <button key={method} type="button" disabled={busy} onClick={() => openWith(method)}>{METHOD_LABELS[method]}</button>)}
         <span>{candidate.name.split(" ")[0]} will see that your company opened these details</span>
         {problem && <p className="field-problem" role="alert">{problem}</p>}
       </div>
@@ -80,91 +85,70 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
   }
   if (!linkedin && !email && !phone && !whatsapp) return <p className="contact"><span>No contact details in this resume</span></p>;
 
-  async function copyMessage() {
-    try {
-      await navigator.clipboard.writeText(outreach.body);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <div className="contact">
       {linkedin && <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
       {email && <a href={gmailLink(outreach)} target="_blank" rel="noreferrer">Gmail</a>}
       {phone && <a href={callLink(phone)}>Call {phone}</a>}
-      {whatsapp && <a href={whatsappLink(whatsapp, outreach.body)} target="_blank" rel="noreferrer">WhatsApp</a>}
-      {email && <a className="minor" href={mailLink(outreach)}>Other email app</a>}
-      {linkedin && <button type="button" className="text-button minor" onClick={copyMessage}>{copied ? "Message copied" : "Copy a message for LinkedIn"}</button>}
+      {whatsapp && !phone && <a href={whatsappLink(whatsapp, outreach.body)} target="_blank" rel="noreferrer">WhatsApp</a>}
     </div>
   );
 }
 
-export function MatchCard({ result, rank, jobTitle, openContact, openAtFirst = false }: Props) {
+const SHOWN_SKILLS = 6;
+
+export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
   const { candidate, parts, score, skills } = result;
   const name = (id: string) => getSkill(id).name;
-  const found = skills.filter(({ status }) => status === "shown" || status === "listed");
-  const missing = skills.filter(({ status, need }) => status === "missing" && need === "must");
+  const has = skills.filter(({ status }) => status === "shown" || status === "listed");
+  const must = skills.filter(({ need }) => need === "must");
+  const missing = must.filter(({ status }) => status === "missing");
+  const close = must.filter(({ status }) => status === "related");
+  const [best, ...more] = proofLines(skills);
   const latest = candidate.roles[0];
   const facts = [
-    candidate.yearsExperience >= 1 ? `${candidate.yearsExperience} years` : "Fresher",
+    candidate.yearsExperience >= 1 ? `${candidate.yearsExperience} ${candidate.yearsExperience === 1 ? "year" : "years"}` : "Fresher",
     candidate.location,
-    candidate.source === "signup" ? "Joined HireOrbit" : undefined,
-    candidate.source === "sample" ? "Invented person" : undefined,
-    candidate.source === "upload" ? candidate.fileName : undefined,
+    candidate.expectedSalaryLpa !== undefined && `${candidate.expectedSalaryLpa} LPA`,
+    candidate.noticeDays !== undefined && (candidate.noticeDays === 0 ? "Can join now" : `${candidate.noticeDays} days notice`),
+    candidate.source === "sample" && "Sample person",
+    candidate.source === "upload" && candidate.fileName,
   ].filter(Boolean);
   const proven = skills.filter(({ status }) => status === "shown").slice(0, 2).map(({ id }) => name(id));
 
   return (
     <li className="match">
       <div className="match-head">
-        <span className="rank" aria-label={`Rank ${rank}`}>{rank}</span>
         <div className="who">
-          <h3>{candidate.name}</h3>
+          <h3><span className="rank" aria-label={`Rank ${rank}`}>{rank}</span> {candidate.name}</h3>
           <p>{[latest?.title ?? candidate.courses[0]?.name, latest?.company].filter(Boolean).join(", ")}</p>
           <p className="facts">{facts.join(" · ")}</p>
         </div>
-        <p className="score"><strong>{score}</strong> of 100</p>
+        <p className="score" style={{ "--score": score } as CSSProperties}><strong>{score}</strong><span>of 100</span></p>
       </div>
 
-      <div className="bar" aria-hidden="true">
-        {parts.map(({ key, weight, value }) => (
-          <span key={key} style={{ flexGrow: weight }}><i style={{ width: `${value * 100}%` }} /></span>
-        ))}
-      </div>
-
-      <p className="fit">
-        {found.length > 0 && <>Has {found.slice(0, 5).map(({ id }) => name(id)).join(", ")}{found.length > 5 && ` and ${found.length - 5} more`}. </>}
-        {missing.length > 0 && <span className="gap">No sign of {missing.slice(0, 4).map(({ id }) => name(id)).join(", ")}{missing.length > 4 && ` and ${missing.length - 4} more`}.</span>}
-      </p>
+      {must.length > 0 && <p className="fit">Has <strong>{must.length - missing.length - close.length} of {must.length}</strong> must have skills{close.length > 0 && `, and similar experience for ${close.length} more`}</p>}
+      <ul className="skills">
+        {has.slice(0, SHOWN_SKILLS).map(({ id }) => <li key={id}>{name(id)}</li>)}
+        {has.length > SHOWN_SKILLS && <li className="more">{has.length - SHOWN_SKILLS} more</li>}
+      </ul>
+      {missing.length > 0 && <p className="lacks">Not in the profile: {missing.slice(0, 3).map(({ id }) => name(id)).join(", ")}{missing.length > 3 && ` and ${missing.length - 3} more`}</p>}
+      {best && <p className="proof"><Proof {...best} /></p>}
 
       <Contact candidate={candidate} jobTitle={jobTitle} proven={proven} openContact={openContact} />
 
-      <details open={openAtFirst}>
+      <details>
         <summary>Why this score</summary>
-        <table className="parts">
-          <tbody>
-            {parts.map(({ key, label, weight, value, note, unknown }) => (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                <td className="points">{Math.round(weight * value)} of {weight}</td>
-                <td>{note}{unknown && <em> Half credit where unknown.</em>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {skills.length > 0 && (
-          <ul className="evidence">
-            {skills.map((match) => (
-              <li key={match.id} data-status={match.status}>
-                <span className="evidence-name">{name(match.id)}{match.need === "nice" && <small> nice to have</small>}</span>
-                <span className="evidence-status">{STATUS[match.status]}</span>
-                <Evidence match={match} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="parts">
+          {parts.map(({ key, label, weight, value, note, unknown }) => (
+            <li key={key}>
+              <strong>{label}</strong><span>{Math.round(weight * value)} of {weight}</span>
+              <i aria-hidden="true"><b style={{ width: `${value * 100}%` }} /></i>
+              <p>{note}{unknown && ". Half credit where unknown."}</p>
+            </li>
+          ))}
+        </ul>
+        {more.length > 0 && <ul className="proofs" aria-label="More from the profile">{more.slice(0, 3).map((proof) => <li key={proof.line}><Proof {...proof} /></li>)}</ul>}
       </details>
     </li>
   );

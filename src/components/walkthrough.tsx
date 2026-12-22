@@ -7,9 +7,9 @@ const STEPS = {
   Recruiter: [
     ["Sign in with LinkedIn", "Or use a code sent to your company email. Add your company website and a GSTIN, CIN or LinkedIn company page."],
     ["A person checks you", "A reviewer compares your profile with the company. Until then you can try everything on sample people."],
-    ["Paste your job", "HireOrbit reads the skills, years, city and salary. You correct anything it got wrong."],
+    ["Choose a role or paste your job", "Pick Tech or Non tech and a role to start from, or paste your own. HireOrbit reads the skills, years, city and salary, and you correct anything it got wrong."],
     ["See who fits, and why", "Every person gets a score out of 100, with the lines from their profile that earned it."],
-    ["Contact them in one click", "LinkedIn, Gmail, phone or WhatsApp, depending on what the person chose to share."],
+    ["Contact them in one click", "LinkedIn, Gmail or a phone call, depending on what the person chose to share."],
   ],
   Candidate: [
     ["Sign in", "Use Google, LinkedIn or a code sent to your email. It is free."],

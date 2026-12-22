@@ -4,7 +4,7 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 
 ## What works now
 
-* Reads a job description and lets the recruiter correct what it understood.
+* Starts from a list of tech and non tech roles or a pasted job description, and lets the recruiter correct what it understood.
 * Reads PDF, DOCX and TXT resumes inside the browser. Files are not uploaded or stored.
 * Ranks experienced people and freshers in separate lists with separate scorecards.
 * Explains each score and quotes the resume.

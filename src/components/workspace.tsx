@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { SAMPLE_CANDIDATES } from "@/data/sample-candidates";
+import { describeRole, JOB_ROLES } from "@/data/job-roles";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
 import { parseJob } from "@/lib/matching/parse-job";
@@ -11,10 +12,12 @@ import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAction, type JobPost } from "./account-store";
 import { MatchCard } from "./match-card";
+import { RolePicker } from "./role-picker";
 import { Requirements } from "./requirements";
 
 const WEAK_SCORE = 40;
 const firstJob = SAMPLE_JOBS[0].text;
+const READY_TEXTS = new Set(Object.values(JOB_ROLES).flat().flatMap(({ roles }) => roles.map(describeRole)));
 
 type FileProblem = { fileName: string; message: string };
 
@@ -31,6 +34,7 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
   const [text, setText] = useState(jobs[0]?.text ?? firstJob);
   const [readText, setReadText] = useState(text);
   const [job, setJob] = useState<JobRequirements>(() => parseJob(text));
+  const [replaced, setReplaced] = useState<string>();
   const [feeRequest, setFeeRequest] = useState<string>();
   const [uploads, setUploads] = useState<Candidate[]>([]);
   const [problems, setProblems] = useState<FileProblem[]>([]);
@@ -63,8 +67,16 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
     if (found) return;
     void run(async () => {
       await onPost((parseJob(text).title || "Untitled job").slice(0, 200), text);
+      setReplaced(undefined);
       readJob(text);
     });
+  }
+
+  /** Fills in a description to start from, and keeps the recruiter's own words so they can go back. */
+  function chooseRole(description: string) {
+    const ready = text === firstJob || jobs.some((post) => post.text === text) || READY_TEXTS.has(text);
+    if (!ready && text.trim()) setReplaced(text);
+    readJob(description);
   }
 
   function readJob(value: string) {
@@ -100,19 +112,15 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
   return (
     <main className="layout">
       <section className="job" aria-label="The job">
+        <RolePicker text={text} onChoose={chooseRole} />
+        {replaced && <p className="replaced" role="status">Your text was replaced. <button type="button" className="text-button" onClick={() => { readJob(replaced); setReplaced(undefined); }}>Put it back</button></p>}
         <label className="field-label" htmlFor="job-text">Job description</label>
-        <textarea id="job-text" value={text} onChange={(event) => setText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" />
+        <textarea id="job-text" value={text} onChange={(event) => setText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" aria-describedby="job-hint" />
+        <p id="job-hint" className="hint">Paste your own, or edit this one. Add your city and salary for closer matches.</p>
         <div className="job-actions">
           <button type="button" className="primary" onClick={postJob} disabled={busy || !text.trim() || jobs.some((post) => post.text === text)}>
             Post job
           </button>
-          <label className="example">
-            <span>Try an example</span>
-            <select value={SAMPLE_JOBS.find((sample) => sample.text === text)?.id ?? ""} onChange={(event) => readJob(SAMPLE_JOBS.find(({ id }) => id === event.target.value)!.text)}>
-              <option value="" disabled>Choose a job</option>
-              {SAMPLE_JOBS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          </label>
         </div>
         {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
         {feeRequest && (
@@ -192,7 +200,7 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
             {strong.length === 0 && <p className="notice">No strong matches. The closest people are below.</p>}
             <ol className="matches">
               {strong.map((result, index) => (
-                <MatchCard key={result.candidate.id} result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} openAtFirst={index === 0} />
+                <MatchCard key={result.candidate.id} result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} />
               ))}
               {(showWeak || strong.length === 0) && weak.map((result, index) => (
                 <MatchCard key={result.candidate.id} result={result} rank={strong.length + index + 1} jobTitle={job.title} openContact={openContact} />

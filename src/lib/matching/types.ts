@@ -7,7 +7,16 @@ export type Family =
   | "support"
   | "marketing"
   | "finance"
-  | "hr";
+  | "hr"
+  | "product"
+  | "operations"
+  | "admin"
+  | "legal"
+  | "education"
+  | "healthcare"
+  | "hospitality"
+  | "core"
+  | "trades";
 
 export type Role = {
   title: string;
