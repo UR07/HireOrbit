@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
+import { SUPPORT_EMAIL, SUPPORT_LINK } from "@/lib/pages";
 
 export const metadata: Metadata = { title: "Privacy | HireOrbit" };
 
@@ -40,7 +41,7 @@ export default function Page() {
         <p>We keep other data while the account exists. A recruiter who has your contact details may still have their own copy, so ask them to delete it too.</p>
 
         <h2>Contact</h2>
-        <p>For any question about your data, or to close a recruiter account, write to <a href="mailto:umangraj879@gmail.com">umangraj879@gmail.com</a>.</p>
+        <p>For any question about your data, or to close a recruiter account, write to <a href={SUPPORT_LINK}>{SUPPORT_EMAIL}</a>.</p>
       </main>
     </>
   );

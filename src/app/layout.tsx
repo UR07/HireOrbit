@@ -3,6 +3,7 @@ import { Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account-store";
+import { HelpChat } from "@/components/help-chat";
 import { PAGES } from "@/lib/pages";
 import "./globals.css";
 
@@ -21,7 +22,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={font.variable}>
       <body>
         <AccountProvider>{children}</AccountProvider>
-        <footer className="foot">{PAGES.map(({ href, name }) => <Link key={href} href={href}>{name}</Link>)}</footer>
+        <footer className="foot">
+          <nav aria-label="Footer">{PAGES.map(({ href, name }) => <Link key={href} href={href}>{name}</Link>)}</nav>
+          <small>© 2026 HireOrbit · operated by Umang Raj Tiwary</small>
+        </footer>
+        <HelpChat />
       </body>
     </html>
   );
