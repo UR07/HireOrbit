@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { accountClient, AccountError, callAccount } from "@/lib/accounts/client";
 import type { RecruiterDetails } from "@/lib/accounts/recruiter-checks";
+import { rememberedSide, rememberSide, sideOf, type Side } from "@/lib/accounts/side";
 import type { ContactMethod } from "@/lib/matching/types";
 
 export type JobPost = { id: string; title: string; text: string };
@@ -23,6 +24,10 @@ type Store = {
   ready: boolean;
   /** Undefined when signed out. */
   account?: Account;
+  /** The only side this person may use until they sign out. */
+  side?: Side;
+  /** Notes the side someone is signing in on. */
+  keepSide: (side: Side | undefined) => void;
   problem: string;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -34,7 +39,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [account, setAccount] = useState<Account>();
   const [problem, setProblem] = useState("");
+  const [signedInOn, setSignedInOn] = useState<Side>();
   const person = useRef<string | undefined>(undefined);
+
+  const keepSide = useCallback((side: Side | undefined) => {
+    rememberSide(side);
+    setSignedInOn(side);
+  }, []);
 
   const refresh = useCallback(async () => {
     const asked = person.current;
@@ -59,7 +70,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const next = session?.user.id;
       if (next && next === person.current) return;
+      // Signing out opens both sides again.
+      if (person.current) rememberSide(undefined);
       person.current = next;
+      setSignedInOn(rememberedSide());
       setAccount(undefined);
       if (!next) {
         setProblem("");
@@ -77,7 +91,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await accountClient()?.auth.signOut({ scope: "local" });
   };
 
-  return <AccountContext value={{ ready, account, problem, refresh, signOut }}>{children}</AccountContext>;
+  return <AccountContext value={{ ready, account, side: sideOf(account, signedInOn), keepSide, problem, refresh, signOut }}>{children}</AccountContext>;
 }
 
 export function useAccounts(): Store {

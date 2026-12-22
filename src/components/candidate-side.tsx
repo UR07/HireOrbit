@@ -6,9 +6,12 @@ import { accountClient, callAccount } from "@/lib/accounts/client";
 import type { ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account } from "./account-store";
 import { CandidateSignup } from "./candidate-signup";
-import { AccountProblem, SignIn, WrongSide } from "./sign-in";
+import { SideLock } from "./side-lock";
+import { AccountProblem, SignIn } from "./sign-in";
 
-export function CandidateSide() {
+export const CandidateSide = () => <SideLock side="candidate"><Looking /></SideLock>;
+
+function Looking() {
   const { ready, account, problem } = useAccounts();
   if (!ready) return <main className="form-page" aria-busy="true" />;
   if (problem && !account) return <AccountProblem />;
@@ -26,7 +29,6 @@ export function CandidateSide() {
       </main>
     );
   }
-  if (account.recruiter) return <WrongSide title="This is a recruiter account" message="Sign in with a personal email to add your own profile." />;
   if (!account.candidate) return <CandidateSignup email={account.email} />;
   return <Profile email={account.email} candidate={account.candidate} />;
 }

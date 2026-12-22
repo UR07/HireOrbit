@@ -7,14 +7,17 @@ import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account, type JobPost } from "./account-store";
 import { RecruiterSignup } from "./recruiter-signup";
+import { SideLock } from "./side-lock";
 import { AccountProblem, SignIn, WrongSide } from "./sign-in";
 import { Workspace } from "./workspace";
 
-export function RecruiterSide() {
+export const RecruiterSide = () => <SideLock side="recruiter"><Recruiting /></SideLock>;
+
+function Recruiting() {
   const { ready, account, problem } = useAccounts();
   const [demo, setDemo] = useState(false);
   if (!ready) return <main className="form-page" aria-busy="true" />;
-  if (demo) return <Demo onLeave={() => setDemo(false)} />;
+  if (demo && !account) return <Demo onLeave={() => setDemo(false)} />;
   if (problem && !account) return <AccountProblem />;
   if (!account) {
     return (
@@ -35,7 +38,6 @@ export function RecruiterSide() {
       </main>
     );
   }
-  if (account.candidate) return <WrongSide title="This is a candidate account" message="Sign in with another account to recruit." />;
   if (!account.recruiter && !account.linkedin && PUBLIC_MAIL.has(emailDomain(account.email) ?? "")) {
     return <WrongSide title="Use your company email" message="Recruiters sign in with LinkedIn or an official work email, not a personal one such as Gmail." />;
   }

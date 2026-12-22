@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import type { PointerEvent, ReactNode } from "react";
+import { SIDES, type Side } from "@/lib/accounts/side";
+import { useAccounts } from "./account-store";
 
-/** A home page choice that leans towards the mouse and lights up under it. */
-export function SideCard({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+/** A home page choice that leans towards the mouse and lights up under it. It closes when the person is signed in on the other side. */
+export function SideCard({ side, children }: { side: Side; children: ReactNode }) {
+  const { side: own } = useAccounts();
   function follow(event: PointerEvent<HTMLAnchorElement>) {
     if (event.pointerType !== "mouse") return;
     const box = event.currentTarget.getBoundingClientRect();
@@ -15,5 +18,8 @@ export function SideCard({ href, className, children }: { href: string; classNam
     event.currentTarget.style.removeProperty("--x");
     event.currentTarget.style.removeProperty("--y");
   }
-  return <Link href={href} className={`side ${className}`} onPointerMove={follow} onPointerLeave={rest}>{children}</Link>;
+  if (own && own !== side) {
+    return <div className={`side side-${side} side-closed`} aria-disabled="true" title={`Sign out to use the ${SIDES[side].name} side`}>{children}</div>;
+  }
+  return <Link href={SIDES[side].href} className={`side side-${side}`} onPointerMove={follow} onPointerLeave={rest}>{children}</Link>;
 }

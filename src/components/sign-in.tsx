@@ -22,7 +22,9 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
   const [sent, setSent] = useState(false);
   const [wrong, setWrong] = useState("");
   const [ready, setReady] = useState<Provider[]>([]);
+  const { keepSide } = useAccounts();
   const { busy, problem, run } = useAction();
+  const side = returnTo === "/review" ? undefined : returnTo === "/recruiter" ? "recruiter" : "candidate";
 
   useEffect(() => {
     let current = true;
@@ -33,6 +35,7 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
   function submit(event: FormEvent) {
     event.preventDefault();
     if (sent) {
+      keepSide(side);
       void run(() => confirmCode(email, code.replace(/\s/g, "")));
       return;
     }
@@ -45,6 +48,7 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
     setWrong(found);
     if (found) return;
     void run(async () => {
+      keepSide(side);
       await sendCode(email.trim(), returnTo);
       setSent(true);
     });
@@ -72,7 +76,7 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
           <div className="provider-buttons">
             {offered.map((provider) => {
               const { name, Mark } = PROVIDERS[provider];
-              return <button key={provider} type="button" className="secondary" disabled={busy} onClick={() => void run(() => signInWith(provider, returnTo))}><Mark /> Continue with {name}</button>;
+              return <button key={provider} type="button" className="secondary" disabled={busy} onClick={() => { keepSide(side); void run(() => signInWith(provider, returnTo)); }}><Mark /> Continue with {name}</button>;
             })}
           </div>
         </div>

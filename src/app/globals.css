@@ -181,7 +181,7 @@ mark { padding: 0.05em 0.25em; border-radius: 0.25rem; background: var(--marker)
 .welcome h1 span { display: block; }
 @media (min-width: 60rem) {
   .welcome { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; }
-  .hero, .sides, .safety { grid-column: 1; }
+  .hero, .sides, .side-note, .safety { grid-column: 1; }
   .orbit { grid-column: 2; grid-row: 1 / span 2; }
 }
 .lead { max-width: 38rem; margin-top: 0.75rem; font-size: 1.12rem; text-wrap: pretty; }
@@ -203,6 +203,9 @@ mark { padding: 0.05em 0.25em; border-radius: 0.25rem; background: var(--marker)
 .sample-line { margin: 0.4rem 0 0.6rem; font-size: 1.3rem; line-height: 1.35; text-wrap: balance; }
 .side mark { border-radius: 0.4rem; background: #fff; color: #1f51db; }
 .side-candidate mark { color: var(--warm); }
+.side-closed, .side-closed:hover { transform: none; box-shadow: none; filter: grayscale(0.85) brightness(0.62); cursor: not-allowed; }
+.side-closed::before, .side-closed span { display: none; }
+.side-note { margin-top: 1rem; font-weight: 600; }
 .safety { max-width: 40rem; }
 
 .form-page { max-width: 46rem; min-height: 60vh; margin: 0 auto; padding: 2.5rem clamp(1rem, 4vw, 2.5rem) 4rem; }

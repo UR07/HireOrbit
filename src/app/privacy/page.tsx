@@ -42,7 +42,7 @@ export default function Page() {
         </ul>
 
         <h2>Who else handles the data</h2>
-        <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Both keep technical records, such as IP addresses, to run and protect their services. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in until you sign out.</p>
+        <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Both keep technical records, such as IP addresses, to run and protect their services. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in, and remembers whether you came as a recruiter or a candidate, until you sign out.</p>
 
         <h2>Changing or deleting your data</h2>
         <p>Candidates can replace, pause or delete their profile at any time from the Candidate page. Deleting removes the profile, the login and the record of who opened it. A report you made about a recruiter stays, without your profile attached, because it helps protect others.</p>

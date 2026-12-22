@@ -1,5 +1,6 @@
 import { MatchOrbit } from "@/components/match-orbit";
 import { SideCard } from "@/components/side-card";
+import { SideNote } from "@/components/side-lock";
 import { SiteHeader } from "@/components/site-header";
 
 export default function Page() {
@@ -12,14 +13,14 @@ export default function Page() {
           <p className="lead">HireOrbit reads both and introduces the right people. Which side are you on?</p>
         </div>
         <div className="sides">
-          <SideCard href="/recruiter" className="side-recruiter">
+          <SideCard side="recruiter">
             <h2>Recruiter</h2>
             <p className="sample-line">Strong <mark>Selenium</mark> and <mark>Java</mark>, 0 to 3 years</p>
             <p>Post a job, see the people who fit it, and contact them directly.</p>
             <small>Needs LinkedIn or a company email.</small>
             <span>Find people <i aria-hidden="true">→</i></span>
           </SideCard>
-          <SideCard href="/candidate" className="side-candidate">
+          <SideCard side="candidate">
             <h2>Candidate</h2>
             <p className="sample-line">Built a <mark>Selenium</mark> and <mark>Java</mark> suite of 640 tests</p>
             <p>Add your resume once and let approved recruiters find you.</p>
@@ -27,6 +28,7 @@ export default function Page() {
             <span>Get found <i aria-hidden="true">→</i></span>
           </SideCard>
         </div>
+        <SideNote />
         <MatchOrbit />
         <p className="safety"><strong>Never pay for a job.</strong> Recruiters here may not ask for a fee, a deposit or bank details.</p>
       </main>
