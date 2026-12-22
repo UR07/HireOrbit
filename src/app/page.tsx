@@ -14,7 +14,7 @@ export default function Page() {
         <div className="sides">
           <SideCard href="/recruiter" className="side-recruiter">
             <h2>Recruiter</h2>
-            <p className="sample-line">Strong <mark>Selenium</mark> and <mark>Java</mark>, 3 to 6 years</p>
+            <p className="sample-line">Strong <mark>Selenium</mark> and <mark>Java</mark>, 0 to 3 years</p>
             <p>Post a job, see the people who fit it, and contact them directly.</p>
             <small>Needs LinkedIn or a company email.</small>
             <span>Find people <i aria-hidden="true">→</i></span>
