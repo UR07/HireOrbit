@@ -6,7 +6,7 @@ import type { Candidate } from "@/lib/matching/types";
  * other words, and one who shares words with the job but does different work.
  */
 export type Wording = "same words" | "other words" | "lookalike";
-export type Group = "tuning" | "held out";
+export type Group = "first" | "final";
 export type Case = { id: string; group: Group; track: "experienced" | "fresher"; text: string; people: Candidate[] };
 
 type Work = [title: string, lines: string[], skills: string];
@@ -41,7 +41,7 @@ export const isRightPerson = (caseId: string, candidateId: string) =>
 export const CASES: Case[] = [
   {
     id: "qa",
-    group: "tuning",
+    group: "first",
     track: "experienced",
     text: `QA Automation Engineer
 3 to 6 years of experience in software testing
@@ -65,7 +65,7 @@ Track defects and work with developers to close them`,
   },
   {
     id: "java",
-    group: "tuning",
+    group: "first",
     track: "experienced",
     text: `Backend Developer
 2 to 5 years of experience
@@ -89,7 +89,7 @@ Deploy with Docker on AWS`,
   },
   {
     id: "accounts",
-    group: "tuning",
+    group: "first",
     track: "experienced",
     text: `Accounts Executive
 1 to 5 years of experience in accounting
@@ -113,7 +113,7 @@ Process vendor payments and invoices`,
   },
   {
     id: "nurse",
-    group: "tuning",
+    group: "first",
     track: "experienced",
     text: `Staff Nurse, ICU
 2 or more years of experience
@@ -137,7 +137,7 @@ Keep nursing records`,
   },
   {
     id: "teacher",
-    group: "tuning",
+    group: "first",
     track: "experienced",
     text: `Mathematics Teacher
 2 to 8 years of teaching experience
@@ -161,7 +161,7 @@ Classroom management`,
   },
   {
     id: "frontend-fresher",
-    group: "tuning",
+    group: "first",
     track: "fresher",
     text: `Junior Frontend Developer
 Freshers with good projects are welcome
@@ -184,7 +184,7 @@ Turn Figma designs into responsive HTML and CSS`,
   },
   {
     id: "support-fresher",
-    group: "tuning",
+    group: "first",
     track: "fresher",
     text: `Customer Support Executive
 Freshers welcome
@@ -207,7 +207,7 @@ Good spoken English and communication skills`,
   },
   {
     id: "analyst",
-    group: "held out",
+    group: "first",
     track: "experienced",
     text: `Data Analyst
 2 to 5 years of experience
@@ -231,7 +231,7 @@ Present findings to managers`,
   },
   {
     id: "recruiter",
-    group: "held out",
+    group: "first",
     track: "experienced",
     text: `HR Recruiter
 1 to 5 years of experience in recruitment
@@ -255,7 +255,7 @@ Keep hiring reports up to date`,
   },
   {
     id: "sales",
-    group: "held out",
+    group: "first",
     track: "experienced",
     text: `Business Development Executive
 2 to 5 years of experience in B2B sales
@@ -279,7 +279,7 @@ Meet monthly sales targets`,
   },
   {
     id: "warehouse",
-    group: "held out",
+    group: "first",
     track: "experienced",
     text: `Warehouse Supervisor
 3 to 7 years of experience
@@ -303,7 +303,7 @@ Follow safety rules on the floor`,
   },
   {
     id: "electrician",
-    group: "held out",
+    group: "first",
     track: "experienced",
     text: `Electrician
 2 or more years of experience
@@ -327,7 +327,7 @@ Read electrical drawings`,
   },
   {
     id: "marketing-fresher",
-    group: "held out",
+    group: "first",
     track: "fresher",
     text: `Digital Marketing Trainee
 Freshers welcome
@@ -350,7 +350,7 @@ Track results in Google Analytics`,
   },
   {
     id: "designer-fresher",
-    group: "held out",
+    group: "first",
     track: "fresher",
     text: `UI UX Design Intern
 Freshers welcome
@@ -369,6 +369,173 @@ Do user research and usability testing`,
         ["Farmer market idea", ["Interviewed vegetable sellers about how they take orders", "Drew clickable mockups for a phone and improved them over three rounds"], "Mockups, interviews, visual layout"],
       ],
       ["Screen printing unit", ["Designed screens for printing T shirts", "Tested prototypes of ink frames", "Researched ink prices with users of the machine"], "Screen printing, frames, ink"],
+    ),
+  },
+  {
+    id: "chef",
+    group: "final",
+    track: "experienced",
+    text: `Commis Chef
+2 to 5 years of experience in a restaurant kitchen
+Prepare North Indian and Chinese dishes
+Keep the kitchen clean and follow food safety rules
+Manage kitchen stock and reduce waste`,
+    people: people(
+      "chef",
+      false,
+      [
+        ["Commis Chef", ["Prepared North Indian dishes for a 90 seat restaurant", "Followed food safety rules and kept the kitchen clean"], "Cooking, food safety, kitchen stock"],
+        ["Chef", ["Cooked Chinese and North Indian food in a hotel kitchen", "Managed kitchen stock"], "Cooking, menu planning, hygiene"],
+      ],
+      [
+        ["Cook", ["Ran the tandoor and curry section during dinner rush", "Marked and dated every container in the cold room", "Used leftovers for staff meals so less was thrown away"], "Gravies, tandoor, noodles, plating"],
+        ["Halwai and tiffin service", ["Made lunch for 200 office workers every day", "Bought vegetables each morning and tracked what was left", "Taught two helpers knife work"], "Bulk meals, sweets, buying vegetables"],
+      ],
+      ["Kitchen Sales Consultant", ["Sold modular kitchens and chimneys", "Prepared quotations for kitchen designs", "Managed showroom stock"], "Kitchen design, sales, quotations"],
+    ),
+  },
+  {
+    id: "civil",
+    group: "final",
+    track: "experienced",
+    text: `Civil Site Engineer
+2 to 6 years of experience in construction
+Supervise work at the building site
+Read structural drawings and check quality
+Estimate quantities and prepare bills
+Coordinate with contractors`,
+    people: people(
+      "civil",
+      false,
+      [
+        ["Civil Site Engineer", ["Supervised site work for an apartment building", "Checked quality against structural drawings", "Prepared contractor bills"], "Site supervision, AutoCAD, quantity estimation"],
+        ["Site Engineer", ["Estimated quantities for a school building", "Coordinated with contractors at the construction site"], "Civil engineering, estimation, billing"],
+      ],
+      [
+        ["Junior Engineer, roads and bridges", ["Watched concrete pours and tested cubes for strength", "Measured finished work each week so the subcontractors could be paid", "Marked levels and columns from the plans"], "Total station, bar bending schedule, concrete"],
+        ["Project Executive, housing", ["Took three towers from footing to handover", "Worked out how much steel and cement each floor needed", "Got masons and shuttering gangs to finish on time"], "Slab casting, material planning, labour gangs"],
+      ],
+      ["Site Reliability Engineer", ["Supervised site uptime and incident work", "Built structural checks for web site quality", "Coordinated with cloud contractors"], "Monitoring, Linux, cloud"],
+    ),
+  },
+  {
+    id: "devops",
+    group: "final",
+    track: "experienced",
+    text: `DevOps Engineer
+3 to 6 years of experience
+Build CI/CD pipelines
+Run Kubernetes clusters on AWS
+Manage infrastructure with Terraform
+Monitor systems and handle incidents`,
+    people: people(
+      "devops",
+      false,
+      [
+        ["DevOps Engineer", ["Built CI/CD pipelines in Jenkins", "Ran Kubernetes clusters on AWS", "Managed infrastructure with Terraform"], "AWS, Kubernetes, Terraform, Docker"],
+        ["Cloud Engineer", ["Monitored systems with Grafana and handled incidents", "Automated deployments on AWS with Docker"], "AWS, Docker, CI/CD, Linux"],
+      ],
+      [
+        ["Systems Administrator", ["Scripted server setup so a new environment is ready in ten minutes", "Moved releases from manual copying to one button", "Took night calls when the site went down and wrote the follow up notes"], "Ansible, Linux servers, alerts, shell"],
+        ["Platform Associate", ["Kept 60 containers healthy and scaled them during sales", "Wrote code that creates networks and machines in Google's cloud", "Cut release time from two days to one hour"], "Helm, Pulumi, containers, uptime"],
+      ],
+      ["Pipeline Engineer", ["Built gas pipelines and cluster stations", "Monitored pipeline pressure and handled incidents", "Managed site infrastructure"], "Pipelines, pressure testing, welding inspection"],
+    ),
+  },
+  {
+    id: "pharmacist",
+    group: "final",
+    track: "experienced",
+    text: `Pharmacist
+1 to 5 years of experience in a retail or hospital pharmacy
+Dispense medicines against prescriptions
+Advise customers on dosage and side effects
+Check stock and expiry dates
+Keep drug licence records`,
+    people: people(
+      "pharmacist",
+      false,
+      [
+        ["Pharmacist", ["Dispensed medicines against prescriptions in a hospital pharmacy", "Checked stock and expiry dates"], "Pharmacy, dispensing, B.Pharm"],
+        ["Retail Pharmacist", ["Advised customers on dosage and side effects", "Kept drug licence records"], "Pharmacy, medicines, billing"],
+      ],
+      [
+        ["Medical store in charge", ["Read the doctor's slip, handed over the right tablets and explained when to take them", "Pulled out old strips before they went bad", "Kept the register that the inspector checks"], "D.Pharm, tablets and syrups, chemist shop"],
+        ["Chemist, night counter", ["Served patients who came with a doctor's note after hours", "Warned people about taking two drugs together", "Ordered insulin and vaccines and stored them cold"], "Drug interactions, counter service, cold storage"],
+      ],
+      ["Medical Representative", ["Promoted medicines to doctors and pharmacies", "Checked chemist stock and took orders", "Kept records of prescriptions by area"], "Pharma sales, doctor visits, targets"],
+    ),
+  },
+  {
+    id: "frontoffice",
+    group: "final",
+    track: "experienced",
+    text: `Hotel Front Office Executive
+1 to 4 years of experience in hotels
+Handle guest check in and check out
+Take room reservations by phone and email
+Resolve guest complaints
+Coordinate with housekeeping`,
+    people: people(
+      "frontoffice",
+      false,
+      [
+        ["Front Office Executive", ["Handled guest check in and check out at a 120 room hotel", "Took room reservations", "Resolved guest complaints"], "Front office, guest service, reservations"],
+        ["Hotel Receptionist", ["Welcomed guests and managed reservations by phone", "Coordinated with housekeeping"], "Hotel reception, front desk, Opera"],
+      ],
+      [
+        ["Guest Relations Associate", ["Gave keys to arriving travellers and settled their bills when they left", "Moved families to better rooms when something was wrong", "Told the cleaning team which floors to do first"], "Arrivals, billing, hospitality"],
+        ["Resort Desk Assistant", ["Answered calls about vacancies and blocked dates for groups", "Met visitors at the lobby and arranged taxis and tours", "Calmed people whose bookings had gone missing"], "Bookings, lobby, tours, languages"],
+      ],
+      ["Front End Office Assistant", ["Checked in office files and checked out stationery", "Took meeting room requests by email", "Coordinated with housekeeping vendors for payments"], "Office assistance, filing, stationery"],
+    ),
+  },
+  {
+    id: "writer-fresher",
+    group: "final",
+    track: "fresher",
+    text: `Content Writer
+Freshers can apply
+Write blog posts and website content
+Research topics before writing
+Edit and proofread articles
+Good English grammar`,
+    people: people(
+      "writer-fresher",
+      true,
+      [
+        ["College blog", ["Wrote blog posts and website content", "Edited and proofread articles by classmates"], "Content writing, proofreading, English"],
+        ["Travel articles", ["Researched and wrote 20 articles", "Did content writing for a travel website"], "Content writing, research, blogging"],
+      ],
+      [
+        ["Campus newspaper", ["Interviewed shopkeepers and turned it into a full page story", "Fixed spelling and rewrote clumsy sentences before print"], "Reporting, storytelling, copy desk"],
+        ["Explainers on personal finance", ["Put difficult tax rules into simple words for first time earners", "Checked every fact against two sources", "One piece was read 40000 times"], "Medium, simple language, fact checking"],
+      ],
+      ["Handwriting recognition", ["Wrote code that reads written text and website images", "Researched network topics", "Edited training data"], "Python, neural networks, image processing"],
+    ),
+  },
+  {
+    id: "python-fresher",
+    group: "final",
+    track: "fresher",
+    text: `Junior Python Developer
+Freshers with projects are welcome
+Write Python programs and APIs
+Work with databases using SQL
+Test and debug code
+Use Git with the team`,
+    people: people(
+      "python-fresher",
+      true,
+      [
+        ["Library management system", ["Wrote a Python program with an SQL database", "Tested and debugged the code"], "Python, SQL, Git"],
+        ["Weather API", ["Built an API in Python with Flask", "Used Git with three classmates"], "Python, Flask, Git"],
+      ],
+      [
+        ["Attendance system for my department", ["Made the server part in Django and saved records in tables", "Hunted down why it slowed with 500 students and fixed it", "Shared the source with two friends and merged our changes"], "Django, pandas, version control"],
+        ["Price tracker", ["A script visits shopping pages every hour and stores the prices", "Sends a message when something gets cheaper", "Wrote checks so it does not break when a page changes"], "Scraping, BeautifulSoup, automation, SQLite"],
+      ],
+      ["Snake conservation study", ["Wrote a report on python habitats in the Western Ghats", "Worked with a database of sightings", "Tested soil and used maps with the team"], "Field study, zoology, report writing"],
     ),
   },
 ];
