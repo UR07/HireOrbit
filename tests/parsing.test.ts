@@ -1,3 +1,4 @@
+import { findCity } from "@/lib/matching/vocabulary";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
 import { parseJob, readNotice, readYears } from "@/lib/matching/parse-job";
@@ -140,5 +141,20 @@ Notice period: 30 days`;
     const person = parseResume("Neha Sen\nTelecaller with 3 years of experience\nMade cold calls and met monthly targets", "neha.txt", "u3", { today });
     expect(person.yearsExperience).toBe(3);
     expect(person.roles[0].lines).toContain("Made cold calls and met monthly targets");
+  });
+});
+
+describe("cities across India", () => {
+  it.each([
+    ["Location: Trivandrum", "Thiruvananthapuram"],
+    ["Based in Vizag", "Visakhapatnam"],
+    ["Guwahati, Assam", "Guwahati"],
+    ["Kota, Rajasthan", "Kota"],
+    ["Bangalore", "Bengaluru"],
+  ])("reads %s", (text, city) => expect(findCity(text)).toBe(city));
+
+  it("does not take a person's name for a city", () => {
+    expect(findCity("Anand Kumar\nPune")).toBe("Pune");
+    expect(findCity("Srinivas Kota")).toBeUndefined();
   });
 });

@@ -25,8 +25,8 @@ export default function Page() {
           <li><strong>Consent.</strong> Candidates add themselves and choose what to share. We do not copy profiles from other websites.</li>
         </ul>
 
-        <h2>Where we are starting</h2>
-        <p>India first, with software testing jobs in Bengaluru. HireOrbit is new, and other roles and cities will follow.</p>
+        <h2>Open to all of India</h2>
+        <p>HireOrbit started in Bengaluru and is open to everyone in India. Recruiters can hire for tech and non tech jobs in any city, or for remote work, and candidates can join from anywhere in the country.</p>
 
         <section className="shared maker">
           <h2>Who builds it</h2>

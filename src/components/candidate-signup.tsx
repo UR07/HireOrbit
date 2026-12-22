@@ -111,6 +111,7 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
               <option value="">Not in this list</option>
               {CITY_NAMES.map((city) => <option key={city}>{city}</option>)}
             </select>
+            <p className="hint">Town not listed? Pick the nearest city.</p>
           </div>
         </div>
         <div className="field-row">
