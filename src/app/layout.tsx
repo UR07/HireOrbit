@@ -3,6 +3,7 @@ import { Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account-store";
+import { PAGES } from "@/lib/pages";
 import "./globals.css";
 
 const font = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font" });
@@ -20,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={font.variable}>
       <body>
         <AccountProvider>{children}</AccountProvider>
-        <footer className="foot"><Link href="/privacy">Privacy policy</Link></footer>
+        <footer className="foot">{PAGES.map(({ href, name }) => <Link key={href} href={href}>{name}</Link>)}</footer>
       </body>
     </html>
   );

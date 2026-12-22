@@ -10,7 +10,7 @@ export default function Page() {
       <main className="form-page policy">
         <h1>Privacy policy</h1>
         <p className="lead">HireOrbit introduces candidates to recruiters. This page says what we keep, who sees it and how to remove it.</p>
-        <p className="hint">Last updated 22 December 2026. HireOrbit is a private trial.</p>
+        <p className="hint">Last updated 22 December 2026. HireOrbit is new and still being tested.</p>
 
         <h2>Signing in</h2>
         <p>You sign in with an email code, Google or LinkedIn. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. From LinkedIn we receive your name, email address and profile picture, and our reviewers use the name and picture to check recruiters. We cannot read your Gmail, contacts, files or LinkedIn messages.</p>

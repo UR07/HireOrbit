@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { ChooseSide } from "@/components/choose-side";
+import { SiteHeader } from "@/components/site-header";
+
+export const metadata: Metadata = { title: "About | HireOrbit" };
+
+const LINKS = [
+  ["Portfolio", "https://uraj07-portfolio.vercel.app/"],
+  ["LinkedIn", "https://www.linkedin.com/in/umang-raj-bb90a2124"],
+  ["GitHub", "https://github.com/UR07"],
+];
+
+export default function Page() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="form-page policy">
+        <h1>Hiring should start with proof</h1>
+        <p className="lead">HireOrbit reads what a job asks for, reads what people have really done, and brings the two together.</p>
+
+        <h2>What we care about</h2>
+        <ul>
+          <li><strong>Reasons, not only scores.</strong> Recruiters see the lines in a profile that earned each point.</li>
+          <li><strong>Safety for candidates.</strong> A person checks every recruiter, and nobody here may ask for money.</li>
+          <li><strong>Consent.</strong> Candidates add themselves and choose what to share. We do not copy profiles from other websites.</li>
+        </ul>
+
+        <h2>Where we are starting</h2>
+        <p>India first, with software testing jobs in Bengaluru. HireOrbit is new, and other roles and cities will follow.</p>
+
+        <section className="shared maker">
+          <h2>Who builds it</h2>
+          <p><strong>Umang Raj</strong> is a Quality Engineer (SDET) and the developer of HireOrbit.</p>
+          <p className="contact">
+            {LINKS.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noreferrer">{name}</a>)}
+            <a href="mailto:umangraj879@gmail.com">Email</a>
+          </p>
+        </section>
+        <ChooseSide title="Which side are you on?" />
+      </main>
+    </>
+  );
+}
