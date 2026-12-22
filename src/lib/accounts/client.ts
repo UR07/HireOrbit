@@ -61,11 +61,17 @@ export async function readyProviders(): Promise<Provider[]> {
   }
 }
 
+const SIGN_IN_OPTIONS: Record<Provider, Record<string, string>> = {
+  google: { prompt: "select_account" },
+  // Without this, LinkedIn offers Google, Apple and passkeys on its own page only in some browsers.
+  linkedin_oidc: { enable_extended_login: "true" },
+};
+
 /** Leaves the page for the provider, which sends the person back to `returnTo`. */
 export async function signInWith(provider: Provider, returnTo: string): Promise<void> {
   const { error } = await accountClient()!.auth.signInWithOAuth({
     provider,
-    options: { redirectTo: `${window.location.origin}${returnTo}`, queryParams: provider === "google" ? { prompt: "select_account" } : undefined },
+    options: { redirectTo: `${window.location.origin}${returnTo}`, queryParams: SIGN_IN_OPTIONS[provider] },
   });
   if (error) throw signInError(error);
 }
