@@ -8,4 +8,4 @@ export const PAGES = [
 ];
 
 /** The one place to change the public contact address. */
-export const SUPPORT_EMAIL = "umangraj879@gmail.com";
+export const SUPPORT_EMAIL = "hireorbit.support@gmail.com";
