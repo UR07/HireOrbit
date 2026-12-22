@@ -13,6 +13,7 @@ const QUESTIONS: [string, [string, ReactNode][]][] = [
     ["Who can see my phone number and email?", "Nobody, until an approved recruiter with a posted job opens them, and only if you chose to share them. A recruiter can open up to 30 new people a day, and you see which company opened yours."],
   ]],
   ["For candidates", [
+    ["Is it only for software testing?", "No. HireOrbit also reads skills in development, data analytics, design, sales, marketing, finance, HR and customer support. We are starting with testing jobs in Bengaluru, so expect the most people there first."],
     ["Does it cost anything?", "No. HireOrbit is free for candidates."],
     ["I am a fresher. Can I join?", "Yes. Freshers have their own list, where projects and internships count more than years of work."],
     ["Do you keep my resume?", "No. It is read in your browser to fill in your profile, and the file is not uploaded. We keep only the profile you check and save."],
