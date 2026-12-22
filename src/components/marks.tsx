@@ -47,3 +47,11 @@ export function WhatsAppMark() {
     </svg>
   );
 }
+
+export function SparkMark() {
+  return (
+    <svg {...box} viewBox="0 0 24 24">
+      <path fill="currentColor" d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18.5 14l.95 2.55L22 17.5l-2.55.95L18.5 21l-.95-2.55L15 17.5l2.55-.95z" />
+    </svg>
+  );
+}
