@@ -12,6 +12,7 @@ import type { RoleSuggestion } from "@/lib/roles";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAction, type JobPost } from "./account-store";
+import { SparkMark } from "./marks";
 import { MatchCard } from "./match-card";
 import { RoleField } from "./role-field";
 import { Requirements } from "./requirements";
@@ -32,10 +33,16 @@ const startWithAi = () =>
 
 function aiNote({ status, progress }: MeaningState): string {
   if (status === "ready") return "Ranked with AI, which compares what the work means and not only the words.";
-  if (status === "failed") return "AI matching could not start on this device, so people are ranked by shared words.";
-  if (status === "off") return "Ranked by shared words. AI matching downloads about 40 MB the first time.";
-  if (progress === 0) return "Getting AI matching ready. The first time takes a little longer.";
+  if (status === "failed") return "AI match could not start on this device, so people are ranked by shared words.";
+  if (status === "off") return "Ranked by shared words. Turn on AI match to also find people who use other words. The first time downloads about 40 MB.";
+  if (progress === 0) return "Getting AI match ready. The first time takes a little longer.";
   return `AI is reading the profiles, ${Math.floor(progress * 100)}% done. Until then, people are ranked by shared words.`;
+}
+
+/** The short word on the button. The note under it says the rest. */
+function aiState({ status, progress }: MeaningState): string {
+  if (status === "reading") return `${Math.floor(progress * 100)}%`;
+  return status === "ready" ? "On" : status === "off" ? "Off" : "Not available";
 }
 
 type FileProblem = { fileName: string; message: string };
@@ -197,10 +204,9 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
             <p>{posted ? "Posted" : "Not posted yet"}, {people.length} people compared</p>
           </div>
           <div className="pool-actions">
-            <label className="check">
-              <input type="checkbox" checked={useAi} onChange={(event) => setUseAi(event.target.checked)} />
-              AI matching
-            </label>
+            <button type="button" className="ai-button" aria-pressed={useAi && meaning.status !== "failed"} disabled={meaning.status === "failed"} onClick={() => setUseAi(!useAi)}>
+              <SparkMark /> AI match <span className="ai-state" aria-hidden="true">{aiState(meaning)}</span>
+            </button>
             <label className="check">
               <input type="checkbox" checked={includeSamples} onChange={(event) => setIncludeSamples(event.target.checked)} />
               Include sample people

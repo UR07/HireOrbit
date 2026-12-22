@@ -52,7 +52,7 @@ export function Walkthrough() {
           ))}
         </ul>
         {level === "Fresher" && <p className="hint">The skills test is not open yet, so for now every fresher gets the same points for it.</p>}
-        <p className="hint">Points out of 100, with AI matching on. When it is off, named skills count for more and similar work for less. Name, photo, age and gender are never part of the score.</p>
+        <p className="hint">Points out of 100, with AI match on. When it is off, named skills count for more and similar work for less. Name, photo, age and gender are never part of the score.</p>
       </section>
     </>
   );
