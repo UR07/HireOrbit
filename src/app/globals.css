@@ -68,7 +68,12 @@ textarea { padding: 0.75rem; line-height: 1.45; font-size: 0.95rem; resize: vert
 .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem; margin-bottom: 0.9rem; padding: 0.25rem; border: 1px solid var(--edge); border-radius: 99px; background: var(--field); }
 .kinds button { min-height: 2.75rem; border: 0; border-radius: 99px; background: none; color: var(--text); font-weight: 700; }
 .kinds button[aria-pressed="true"] { background: #fff; color: #1f51db; }
-.picker select { width: 100%; }
+.suggest { position: relative; }
+.suggest ul { position: absolute; z-index: 5; inset: calc(100% + 0.35rem) 0 auto; max-height: 21rem; margin: 0; padding: 0.35rem; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--round-small); background: var(--raised); box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 55%); list-style: none; }
+.suggest li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; padding: 0.55rem 0.7rem; border-radius: 0.6rem; color: var(--ink); font-weight: 600; cursor: pointer; }
+.suggest li[aria-selected="true"] { background: var(--fill); color: #fff; }
+.suggest li span { color: var(--quiet); font-size: 0.85rem; font-weight: 400; }
+.suggest li[aria-selected="true"] span { color: #fff; }
 .replaced { margin-bottom: 0.9rem; font-size: 0.92rem; }
 a.primary, a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
 .primary, .upload span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border: 0; border-radius: var(--round-small); background: var(--fill); color: #fff; font-weight: 600; white-space: nowrap; }
@@ -113,6 +118,8 @@ a.primary, a.secondary { display: inline-flex; align-items: center; text-decorat
 .empty { padding: 2.5rem 0; }
 .empty h3 { font-size: 1.2rem; }
 
+.weaker { padding: 0.5rem 0 0; color: var(--quiet); font-weight: 700; }
+.rest { width: 100%; }
 .matches { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
 .match { padding: 1rem 1.25rem; border-radius: var(--round); background: var(--sheet); }
 .match-head { display: flex; justify-content: space-between; gap: 1rem; }
@@ -147,6 +154,7 @@ mark { padding: 0.05em 0.25em; border-radius: 0.25rem; background: var(--marker)
 .contact { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.9rem 0 0.4rem; }
 .contact a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 0.9rem; border: 1px solid var(--brand); border-radius: var(--round-small); color: var(--brand); font-weight: 600; text-decoration: none; }
 .contact a:hover { background: var(--raised); }
+.contact svg { flex: none; margin-right: 0.5rem; }
 .contact span { color: var(--quiet); font-size: 0.88rem; }
 
 .excluded { margin-top: 1.5rem; }
@@ -155,7 +163,7 @@ mark { padding: 0.05em 0.25em; border-radius: 0.25rem; background: var(--marker)
 
 .contact a:first-child { background: var(--fill); color: #fff; }
 .contact a:first-child:hover { background: var(--fill-deep); }
-.contact button { min-height: 2.75rem; padding: 0.3rem 0.9rem; border: 1px solid var(--brand); border-radius: var(--round-small); background: none; color: var(--brand); font-weight: 600; }
+.contact button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 0.9rem; border: 1px solid var(--brand); border-radius: var(--round-small); background: none; color: var(--brand); font-weight: 600; }
 .contact button:first-child { background: var(--fill); color: #fff; }
 .contact button:disabled { opacity: 0.6; }
 .contact .field-problem { flex-basis: 100%; margin: 0; }

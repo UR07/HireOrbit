@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { callLink, gmailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
 import { getSkill, locateSkill } from "@/lib/matching/skills";
 import { useAction } from "./account-store";
+import { GmailMark, LinkedInMark, PhoneMark, WhatsAppMark } from "./marks";
 import type { Candidate, ContactMethod, MatchResult, SkillMatch } from "@/lib/matching/types";
 
 type OpenContact = (candidateId: string) => Promise<Candidate["contact"]>;
@@ -29,7 +30,12 @@ function proofLines(skills: SkillMatch[]) {
   return [...lines].map(([line, ids]) => ({ line, ids })).sort((a, b) => b.ids.length - a.ids.length);
 }
 
-const METHOD_LABELS: Record<ContactMethod, string> = { linkedin: "LinkedIn", email: "Gmail", phone: "Call", whatsapp: "WhatsApp" };
+const METHOD_LABELS: Record<ContactMethod, ReactNode> = {
+  linkedin: <><LinkedInMark color="currentColor" /> LinkedIn</>,
+  email: <><GmailMark /> Gmail</>,
+  phone: <><PhoneMark /> Call</>,
+  whatsapp: <><WhatsAppMark /> WhatsApp</>,
+};
 
 /** LinkedIn, Gmail and Call. WhatsApp appears only when it is the one way to use the number. */
 const METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
@@ -87,10 +93,10 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
 
   return (
     <div className="contact">
-      {linkedin && <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
-      {email && <a href={gmailLink(outreach)} target="_blank" rel="noreferrer">Gmail</a>}
-      {phone && <a href={callLink(phone)}>Call {phone}</a>}
-      {whatsapp && !phone && <a href={whatsappLink(whatsapp, outreach.body)} target="_blank" rel="noreferrer">WhatsApp</a>}
+      {linkedin && <a href={linkedin} target="_blank" rel="noreferrer">{METHOD_LABELS.linkedin}</a>}
+      {email && <a href={gmailLink(outreach)} target="_blank" rel="noreferrer">{METHOD_LABELS.email}</a>}
+      {phone && <a href={callLink(phone)}>{METHOD_LABELS.phone} {phone}</a>}
+      {whatsapp && !phone && <a href={whatsappLink(whatsapp, outreach.body)} target="_blank" rel="noreferrer">{METHOD_LABELS.whatsapp}</a>}
     </div>
   );
 }
