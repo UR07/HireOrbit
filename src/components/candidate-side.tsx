@@ -22,7 +22,7 @@ export function CandidateSide() {
           <li>Every recruiter is checked by a person first.</li>
           <li>You see which company opened your details.</li>
         </ul>
-        <SignIn returnTo="/candidate" label="Your email" hint="We send a code to confirm it is yours. Gmail is fine." />
+        <SignIn returnTo="/candidate" label="Your email" hint="We send a code to confirm it is yours. Gmail is fine." providers={["google", "linkedin_oidc"]} />
       </main>
     );
   }

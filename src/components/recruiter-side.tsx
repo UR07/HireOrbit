@@ -26,7 +26,7 @@ export function RecruiterSide() {
           <li><strong>Company proof.</strong> Your profile, website and registration must agree.</li>
           <li><strong>Human review.</strong> A person approves you. Then candidates appear.</li>
         </ol>
-        <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." provider="linkedin_oidc" workOnly />
+        <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." providers={["linkedin_oidc"]} workOnly />
         <div className="tip">
           <h2>Just looking?</h2>
           <p>Try the matching with invented people. No sign in needed.</p>

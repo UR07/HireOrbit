@@ -1,31 +1,33 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { confirmCode, providerReady, sendCode, signInWith, type Provider } from "@/lib/accounts/client";
+import { confirmCode, readyProviders, sendCode, signInWith, type Provider } from "@/lib/accounts/client";
 import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import { useAccounts, useAction } from "./account-store";
 import { Field } from "./field";
 
-type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; provider?: Provider; workOnly?: boolean };
+type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; providers?: Provider[]; workOnly?: boolean };
 
 const PROVIDERS = {
   google: { name: "Google", Mark: GoogleMark },
   linkedin_oidc: { name: "LinkedIn", Mark: LinkedInMark },
 };
 
-export function SignIn({ returnTo, label, hint, provider = "google", workOnly = false }: Props) {
+const GOOGLE_ONLY: Provider[] = ["google"];
+
+export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnly = false }: Props) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [wrong, setWrong] = useState("");
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState<Provider[]>([]);
   const { busy, problem, run } = useAction();
 
   useEffect(() => {
     let current = true;
-    void providerReady(provider).then((on) => { if (current) setReady(on); });
+    void readyProviders().then((on) => { if (current) setReady(on); });
     return () => { current = false; };
-  }, [provider]);
+  }, []);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -47,7 +49,7 @@ export function SignIn({ returnTo, label, hint, provider = "google", workOnly = 
     });
   }
 
-  const { name, Mark } = PROVIDERS[provider];
+  const offered = providers.filter((provider) => ready.includes(provider));
   return (
     <form className="sign-in" onSubmit={submit} noValidate>
       {sent ? (
@@ -63,10 +65,15 @@ export function SignIn({ returnTo, label, hint, provider = "google", workOnly = 
         <button type="submit" className="primary" disabled={busy || (sent && !code.trim())}>{busy ? "One moment…" : sent ? "Sign in" : "Email me a code"}</button>
         {sent && <button type="button" className="text-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>Use another email</button>}
       </div>
-      {ready && !sent && (
+      {offered.length > 0 && !sent && (
         <div className="provider">
           <p className="or">or</p>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void run(() => signInWith(provider, returnTo))}><Mark /> Continue with {name}</button>
+          <div className="provider-buttons">
+            {offered.map((provider) => {
+              const { name, Mark } = PROVIDERS[provider];
+              return <button key={provider} type="button" className="secondary" disabled={busy} onClick={() => void run(() => signInWith(provider, returnTo))}><Mark /> Continue with {name}</button>;
+            })}
+          </div>
         </div>
       )}
     </form>

@@ -48,14 +48,16 @@ export async function sendCode(email: string, returnTo: string): Promise<void> {
 
 export type Provider = "google" | "linkedin_oidc";
 
-/** True once the provider is switched on in Supabase, so its button never leads to an error page. */
-export async function providerReady(provider: Provider): Promise<boolean> {
-  if (!url || !key) return false;
+/** The providers that are switched on in Supabase, so a button never leads to an error page. */
+export async function readyProviders(): Promise<Provider[]> {
+  if (!url || !key) return [];
   try {
     const response = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
-    return response.ok && (await response.json()).external?.[provider] === true;
+    if (!response.ok) return [];
+    const { external } = await response.json();
+    return (["google", "linkedin_oidc"] as const).filter((provider) => external?.[provider] === true);
   } catch {
-    return false;
+    return [];
   }
 }
 
