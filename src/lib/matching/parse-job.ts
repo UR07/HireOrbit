@@ -7,7 +7,14 @@ const NICE_INLINE = /\b(?:nice to have|good to have|preferred|preferably|is a pl
 const HEADING = /^[\p{L}\s/&']{3,45}:?$/u;
 const LABELLED_TITLE = /^(?:job title|title|role|position|designation|job role)\s*[:|]\s*(.+)$/i;
 
-function readTitle(lines: string[]): string {
+const readLines = (text: string) => text
+  .split(/\r?\n/)
+  .map((line) => line.replace(/^[\s•·▪●*\-–—]+/, "").trim())
+  .filter(Boolean);
+
+/** The job title in the text, when it is clear. */
+export function findTitle(text: string): string | undefined {
+  const lines = readLines(text);
   for (const line of lines) {
     const labelled = line.match(LABELLED_TITLE);
     if (labelled) return labelled[1].trim();
@@ -15,8 +22,12 @@ function readTitle(lines: string[]): string {
   const hiring = lines.join("\n").match(/\b(?:hiring|looking for|seeking)\s+(?:an?\s+)?((?:[\p{L}/&]+\s+){0,5}?(?:engineer|developer|tester|sdet|analyst|designer|executive|accountant|manager|associate|specialist|recruiter|representative|writer|lead|teacher|tutor|lecturer|counsellor|nurse|pharmacist|physiotherapist|technician|chef|driver|officer|supervisor|coordinator|assistant|operator|consultant|advisor|administrator|receptionist|secretary|surveyor|inspector|electrician|plumber|welder|tailor|beautician|guard|telecaller))\b/iu);
   const first = lines[0] ?? "";
   if (first.length <= 70 && !/[.!?]$/.test(first) && titleFamily(first)) return first;
-  if (hiring) return hiring[1].trim();
-  return first.length <= 70 ? first : "";
+  return hiring?.[1].trim();
+}
+
+function readTitle(text: string): string {
+  const [first = ""] = readLines(text);
+  return findTitle(text) ?? (first.length <= 70 ? first : "");
 }
 
 export function readYears(text: string): { min: number; max?: number } {
@@ -77,14 +88,9 @@ function skillsAskedFor(sentence: string, field: Family | undefined): string[] {
   return otherWords <= MOST_OTHER_WORDS ? ids : ids.filter((id) => !mayBeCompany(id));
 }
 
-/** Turns a pasted job description into requirements the recruiter can correct. */
-export function parseJob(text: string): JobRequirements {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^[\s•·▪●*\-–—]+/, "").trim())
-    .filter(Boolean);
-
-  const title = readTitle(lines);
+/** Turns a pasted job description into requirements the recruiter can correct. The title they gave wins over the one in the text. */
+export function parseJob(text: string, title = readTitle(text)): JobRequirements {
+  const lines = readLines(text);
   const field = titleFamily(title);
   const needs = new Map<string, RequiredSkill["need"]>();
   let niceSection = false;

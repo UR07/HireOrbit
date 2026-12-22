@@ -19,7 +19,7 @@ export const HELP: { group: string; items: Help[] }[] = [
   {
     group: "For candidates",
     items: [
-      { question: "Is it only for software testing?", answer: "No. It covers tech and non tech jobs, from software, data and design to sales, finance, HR, teaching, nursing, hotels, construction and skilled trades. Recruiters can start from more than 120 roles, or paste their own.", words: "tech non nontech field fields roles role developer analyst industry kind type categories" },
+      { question: "Is it only for software testing?", answer: "No. It covers tech and non tech jobs, from software, data and design to sales, finance, HR, teaching, nursing, hotels, construction and skilled trades. Recruiters type a job role, pick from more than 1,000 suggested titles, or paste their own description.", words: "tech non nontech field fields roles role developer analyst industry kind type categories" },
       { question: "Which cities does it cover?", answer: "All of India. Pick your city when you make your profile. If your town is not in the list, choose the nearest city, and tick the box if you are willing to move for work.", words: "city town location india state bangalore bengaluru delhi mumbai hyderabad pune chennai kolkata remote relocate where" },
       { question: "Does it cost candidates anything?", answer: "No. HireOrbit is free for candidates.", words: "candidate price pricing charge free fees subscription jobseeker" },
       { question: "I am a fresher. Can I join?", answer: "Yes. Freshers have their own list, where projects and internships count more than years of work.", words: "freshers student graduate college internship intern experience beginner" },

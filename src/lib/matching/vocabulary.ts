@@ -1,3 +1,4 @@
+import { familyInside, listedFamily } from "@/lib/roles";
 import type { Family } from "./types";
 
 const CITIES: Record<string, string[]> = {
@@ -153,7 +154,7 @@ const TITLE_FAMILIES: [Family, RegExp][] = [
 ];
 
 export function titleFamily(title: string): Family | undefined {
-  return TITLE_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0];
+  return listedFamily(title) ?? TITLE_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? familyInside(title);
 }
 
 const TECH: Family[] = ["testing", "engineering", "data"];
