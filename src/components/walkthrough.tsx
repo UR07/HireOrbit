@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { WEIGHTS } from "@/lib/matching/rank";
+import { WEIGHTS_WITH_AI } from "@/lib/matching/rank";
 
 const STEPS = {
   Recruiter: [
@@ -21,8 +21,8 @@ const STEPS = {
 };
 
 const SCORE = {
-  "1 year or more": [["Skills", WEIGHTS.experienced.skills], ["Relevant experience", WEIGHTS.experienced.experience], ["Similar work", WEIGHTS.experienced.similarity], ["Location, salary and joining", WEIGHTS.experienced.practical]],
-  Fresher: [["Skills", WEIGHTS.fresher.skills], ["Projects and internships", WEIGHTS.fresher.similarity], ["Skills test", WEIGHTS.fresher.test], ["Location, salary and joining", WEIGHTS.fresher.practical], ["Course", WEIGHTS.fresher.course]],
+  "1 year or more": [["Skills", WEIGHTS_WITH_AI.experienced.skills], ["Relevant experience", WEIGHTS_WITH_AI.experienced.experience], ["Similar work", WEIGHTS_WITH_AI.experienced.similarity], ["Location, salary and joining", WEIGHTS_WITH_AI.experienced.practical]],
+  Fresher: [["Skills", WEIGHTS_WITH_AI.fresher.skills], ["Projects and internships", WEIGHTS_WITH_AI.fresher.similarity], ["Skills test", WEIGHTS_WITH_AI.fresher.test], ["Location, salary and joining", WEIGHTS_WITH_AI.fresher.practical], ["Course", WEIGHTS_WITH_AI.fresher.course]],
 } satisfies Record<string, [string, number][]>;
 
 function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: T[]; value: T; onChange: (value: T) => void }) {
@@ -48,11 +48,11 @@ export function Walkthrough() {
         <Choice label="Show the score for" options={["1 year or more", "Fresher"]} value={level} onChange={setLevel} />
         <ul key={level}>
           {SCORE[level].map(([name, points]) => (
-            <li key={name}><span>{name}</span><strong>{points}</strong><i style={{ width: `${points * 2.5}%` }} /></li>
+            <li key={name}><span>{name}</span><strong>{points}</strong><i style={{ width: `${points * 2}%` }} /></li>
           ))}
         </ul>
         {level === "Fresher" && <p className="hint">The skills test is not open yet, so for now every fresher gets the same points for it.</p>}
-        <p className="hint">Points out of 100. Name, photo, age and gender are never part of the score.</p>
+        <p className="hint">Points out of 100, with AI matching on. When it is off, named skills count for more and similar work for less. Name, photo, age and gender are never part of the score.</p>
       </section>
     </>
   );

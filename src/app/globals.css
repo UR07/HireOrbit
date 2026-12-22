@@ -98,6 +98,7 @@ a.primary, a.secondary { display: inline-flex; align-items: center; text-decorat
 .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .upload span { cursor: pointer; }
 .upload input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
+.ai-note { margin-top: 0.5rem; color: var(--quiet); font-size: 0.92rem; }
 .uploads { margin-top: 0.75rem; }
 .uploads .text-button { margin-left: 0.75rem; }
 .problems { margin-top: 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--alert); border-radius: var(--round-small); background: var(--alert-sheet); color: #ffd2da; }

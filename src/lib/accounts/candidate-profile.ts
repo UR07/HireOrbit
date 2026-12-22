@@ -1,4 +1,5 @@
 import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
+import { withoutContact } from "@/lib/matching/without-contact";
 import { linkedinProfile } from "./linkedin";
 import { emailDomain } from "./recruiter-checks";
 
@@ -53,13 +54,6 @@ export function checkCandidate(details: CandidateDetails): CandidateProblems {
   if (!details.agreed) problems.agreed = "Agree to this before your profile can be shown.";
   return problems;
 }
-
-/** Resume lines can hold contact details too, and matching quotes those lines to recruiters. */
-const withoutContact = (line: string) =>
-  line
-    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]")
-    .replace(/(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/[\w%-]+\/?/gi, "[LinkedIn]")
-    .replace(/(?:\+\d{1,3}[\s-]?)?(?<!\d)(?:\d[\s-]?){9}\d(?!\d)/g, "[phone]");
 
 const amount = (value: string) => (value.trim() === "" ? undefined : Number(value));
 

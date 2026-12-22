@@ -34,6 +34,13 @@ export default function Page() {
           <li>Resumes you add for matching are read in your browser and are not saved by HireOrbit.</li>
         </ul>
 
+        <h2>How AI is used</h2>
+        <ul>
+          <li>An AI model compares the work in a profile with the work in a job. It runs inside the recruiter&apos;s browser, so profiles and resumes are not sent to an AI company or used to train AI.</li>
+          <li>It reads job titles, work, projects and skills. It is not given your name, contact details, employers, college, location or photo.</li>
+          <li>It changes the order in which people are suggested. It does not reject anyone, and the recruiter decides whom to contact.</li>
+        </ul>
+
         <h2>Who else handles the data</h2>
         <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Both keep technical records, such as IP addresses, to run and protect their services. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in until you sign out.</p>
 

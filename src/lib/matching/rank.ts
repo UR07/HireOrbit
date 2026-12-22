@@ -1,3 +1,4 @@
+import type { Meaning } from "./meaning";
 import { findSkills, getSkill } from "./skills";
 import type {
   Candidate,
@@ -19,12 +20,20 @@ export const WEIGHTS = {
   fresher: { skills: 35, similarity: 30, test: 20, practical: 10, course: 5 },
 } as const;
 
+/** With AI, similar work counts most, because it no longer depends on using the same words. */
+export const WEIGHTS_WITH_AI = {
+  experienced: { skills: 20, experience: 20, similarity: 45, practical: 15 },
+  fresher: { skills: 15, similarity: 50, test: 20, practical: 10, course: 5 },
+} as const;
+
 /** Credit given when a resume does not say, so silence is neither rewarded nor punished. */
 const UNKNOWN = 0.5;
 /** A skill only named in a list counts for less than one shown in real work. */
 const LISTED_CREDIT = 0.7;
 /** The share of a job's wording that a strong match usually covers. */
 const FULL_COVERAGE = 0.55;
+/** How close in meaning someone is before a line of theirs is shown as similar work. Only 1 in 20 unrelated people reach it. */
+const CLOSE_MEANING = 0.3;
 
 export function trackFor(yearsExperience: number): Track {
   return yearsExperience < 1 ? "fresher" : "experienced";
@@ -106,15 +115,14 @@ function skillsPart(matches: SkillMatch[], weight: number): ScorePart {
   };
 }
 
-function experiencePart(person: ScorableCandidate, job: JobRequirements, weight: number): ScorePart {
+function experiencePart(person: ScorableCandidate, job: JobRequirements, weight: number, meaning?: Meaning): ScorePart {
   const mustIds = job.skills.filter(({ need }) => need === "must").map(({ id }) => id);
-  const relevant = person.roles
-    .filter(({ internship }) => !internship)
-    .reduce((sum, role) => {
-      const found = new Set(findSkills([role.title, ...role.lines].join("\n")));
-      const skillShare = mustIds.length ? mustIds.filter((id) => found.has(id)).length / mustIds.length : 0;
-      return sum + role.years * Math.max(familyTransfer(titleFamily(role.title), job.family), skillShare);
-    }, 0);
+  const relevant = person.roles.reduce((sum, role, index) => {
+    if (role.internship) return sum;
+    const found = new Set(findSkills([role.title, ...role.lines].join("\n")));
+    const skillShare = mustIds.length ? mustIds.filter((id) => found.has(id)).length / mustIds.length : 0;
+    return sum + role.years * Math.max(familyTransfer(titleFamily(role.title), job.family), skillShare, meaning?.roles[index] ?? 0);
+  }, 0);
   // Overlapping jobs must not add up to more than the time actually worked.
   const years = Math.min(relevant, person.yearsExperience);
   const needed = Math.max(job.minYears, 1);
@@ -158,7 +166,7 @@ function rarityIn(people: ScorableCandidate[]): Rarity {
   return (term) => Math.log(1 + size / (1 + (counts.get(term) ?? 0)));
 }
 
-function similarityPart(person: ScorableCandidate, job: JobRequirements, weight: number, track: Track, rarity: Rarity): ScorePart {
+function similarityPart(person: ScorableCandidate, job: JobRequirements, weight: number, track: Track, rarity: Rarity, meaning?: Meaning): ScorePart {
   const text = workText(person);
   const have = terms(text);
   const label = track === "fresher" ? "Projects and internships" : "Similar work";
@@ -177,14 +185,14 @@ function similarityPart(person: ScorableCandidate, job: JobRequirements, weight:
       covered += size * best * 0.7;
     }
   }
-  const value = total ? Math.min(1, covered / total / FULL_COVERAGE) : 0;
+  const value = meaning?.value ?? (total ? Math.min(1, covered / total / FULL_COVERAGE) : 0);
   const strength = value >= 0.75 ? "Close to" : value >= 0.4 ? "Partly like" : "Little overlap with";
   const internships = person.roles.filter(({ internship }) => internship).length;
   const count = [
     internships ? plural(internships, "internship") : "",
     person.projects.length ? plural(person.projects.length, "project") : "",
   ].filter(Boolean).join(" and ");
-  const note = track === "fresher" && count ? `${strength} the job, from ${count}` : `${strength} the work in this job`;
+  const note = track === "fresher" && count ? `${strength} the job, from ${count}` : `${strength} the work in this job${meaning ? ", compared by meaning" : ""}`;
   return { key: "similarity", label, weight, value, note, unknown: false };
 }
 
@@ -280,8 +288,12 @@ function exclusionReasons(person: ScorableCandidate, job: JobRequirements, match
   return reasons;
 }
 
-/** Ranks candidates for one job. Freshers and experienced people get separate lists. */
-export function rankCandidates(job: JobRequirements, candidates: Candidate[]): RankedShortlist {
+/**
+ * Ranks candidates for one job. Freshers and experienced people get separate lists.
+ * `readMeaning` comes from compareMeaning. Without it, similar work is judged by shared words.
+ */
+export function rankCandidates(job: JobRequirements, candidates: Candidate[], readMeaning?: (person: ScorableCandidate) => Meaning): RankedShortlist {
+  const weights = readMeaning ? WEIGHTS_WITH_AI : WEIGHTS;
   const people = candidates.map((candidate) => ({ candidate, person: toScorable(candidate) }));
   const rarity = rarityIn(people.map(({ person }) => person));
   const results: MatchResult[] = [];
@@ -298,23 +310,24 @@ export function rankCandidates(job: JobRequirements, candidates: Candidate[]): R
     }
 
     const track = trackFor(person.yearsExperience);
+    const meaning = readMeaning?.(person);
     const parts =
       track === "experienced"
         ? [
-            skillsPart(skills, WEIGHTS.experienced.skills),
-            experiencePart(person, job, WEIGHTS.experienced.experience),
-            similarityPart(person, job, WEIGHTS.experienced.similarity, track, rarity),
-            practicalPart(checks, WEIGHTS.experienced.practical),
+            skillsPart(skills, weights.experienced.skills),
+            experiencePart(person, job, weights.experienced.experience, meaning),
+            similarityPart(person, job, weights.experienced.similarity, track, rarity, meaning),
+            practicalPart(checks, weights.experienced.practical),
           ]
         : [
-            skillsPart(skills, WEIGHTS.fresher.skills),
-            similarityPart(person, job, WEIGHTS.fresher.similarity, track, rarity),
-            testPart(person, job, WEIGHTS.fresher.test),
-            practicalPart(checks, WEIGHTS.fresher.practical),
-            coursePart(person, job, WEIGHTS.fresher.course),
+            skillsPart(skills, weights.fresher.skills),
+            similarityPart(person, job, weights.fresher.similarity, track, rarity, meaning),
+            testPart(person, job, weights.fresher.test),
+            practicalPart(checks, weights.fresher.practical),
+            coursePart(person, job, weights.fresher.course),
           ];
     const score = Math.round(parts.reduce((sum, { weight, value }) => sum + weight * value, 0));
-    results.push({ candidate, track, score, parts, skills });
+    results.push({ candidate, track, score, parts, skills, similarLine: meaning && meaning.value >= CLOSE_MEANING ? meaning.line : undefined });
   }
 
   const strongestFirst = (a: MatchResult, b: MatchResult) =>

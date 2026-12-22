@@ -1,30 +1,21 @@
-# Does matching by meaning beat today's rules?
+# Does matching by meaning beat matching by shared words?
 
-This compares HireOrbit's current matching with an AI model that compares meaning.
-Every job and person is invented. Nothing here runs on the live site.
-
-`npm run evaluate` scores every method and writes [RESULTS.md](RESULTS.md).
+`npm run evaluate` runs the live ranking with and without AI and writes [RESULTS.md](RESULTS.md).
+Every job and person is invented.
 
 ## The test
 
-* 14 jobs from different fields: 10 for experienced people, 4 for freshers.
+* 21 jobs from different fields: 15 for experienced people, 6 for freshers.
 * 5 people for each job: 2 who use the job's own words, 2 who did the same work but describe it in other words, and 1 lookalike who shares words but does different work.
-* Each job ranks everyone on its track: 50 experienced people or 20 freshers.
-* The share given to meaning was chosen on 7 jobs. The other 7 were held out until that was fixed, so read the held out rows.
-
-## The model
-
-`gte-small` is built into Supabase Edge Functions. It is English only and reads up to 512 tokens at a time, so each resume line is compared separately.
+* Each job ranks everyone on its track: 75 experienced people or 30 freshers.
+* The settings were chosen on the 14 "first" jobs. The 7 "final" jobs were written before the live scoring with AI was built and scored after it was fixed, so read the final rows.
 
 ## Limits
 
 * One author wrote both the jobs and the people. Real resumes are longer and messier.
-* 14 jobs is a small test. It shows a direction, not an exact improvement.
+* This is a small test. It shows a direction, not an exact improvement.
 * Location, salary and joining time are left out, because this test is about the work.
-* The model still ranks many lookalikes too high.
+* Lookalikes still rank too high. In most jobs, one of them beats at least one right person.
+* The model reads English only.
 
-## After changing cases.ts
-
-1. `npm run evaluate` writes the new lines to `texts.json`, then stops and asks for the next step.
-2. `cd evaluation && npm install --no-package-lock && npm run embed` downloads the model from Hugging Face and saves `vectors.json`.
-3. `npm run evaluate` again.
+If you change `cases.ts` or the scoring after looking at the final rows, write new final jobs. Otherwise they stop being a fair check.

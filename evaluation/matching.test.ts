@@ -1,37 +1,41 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { SAMPLE_CANDIDATES } from "@/data/sample-candidates";
+import { compareMeaning, jobLines, personLines } from "@/lib/matching/meaning";
+import { parseJob } from "@/lib/matching/parse-job";
+import { rankCandidates, toScorable } from "@/lib/matching/rank";
+import { loadFromDisk } from "../tests/load-model";
+import { CASES } from "./cases";
 import { measure, type Method } from "./measure";
-import { allTexts, byMeaning, readVectors, today, together } from "./methods";
 
-/** Chosen on the tuning jobs only, before the held out jobs were scored. */
-const MEANING_SHARE = 0.7;
+test("AI matching finds more of the right people than shared words", async () => {
+  const everyone = CASES.flatMap(({ people }) => people);
+  const usual = SAMPLE_CANDIDATES.map(toScorable);
+  const read = await loadFromDisk();
+  const vectors = new Map<string, Float32Array>();
+  for (const line of [...CASES.flatMap(({ text }) => jobLines(text)), ...[...everyone, ...usual].flatMap(personLines)]) {
+    if (!vectors.has(line)) vectors.set(line, await read(line));
+  }
 
-const file = (name: string) => new URL(`./${name}`, import.meta.url);
-
-test("matching by meaning finds more of the right people than today's rules", () => {
-  writeFileSync(file("texts.json"), `${JSON.stringify(allTexts(), null, 1)}\n`);
-  const vectors = existsSync(file("vectors.json")) ? readVectors(JSON.parse(readFileSync(file("vectors.json"), "utf8"))) : {};
-  const missing = allTexts().filter((text) => !vectors[text]);
-  expect(missing, "Run the embed step in evaluation/README.md first").toEqual([]);
-
-  const methods: [string, Method][] = [
-    ["Today's rules", today],
-    ["Meaning only", byMeaning(vectors)],
-    [`Rules and meaning (${MEANING_SHARE * 100}% meaning)`, together(vectors, MEANING_SHARE)],
-  ];
-  const rows = (["tuning", "held out"] as const).flatMap((group) =>
-    methods.map(([name, method]) => {
-      const { found, foundOtherWords, right, fooled, jobs } = measure(method, group);
-      return `| ${group} | ${name} | ${found} of ${right} | ${foundOtherWords} of ${right / 2} | ${fooled} of ${jobs} |`;
-    }),
+  const scores = (withAi: boolean): Method => (item) => {
+    const ranked = rankCandidates(parseJob(item.text), everyone, withAi ? compareMeaning(item.text, usual, vectors) : undefined);
+    return new Map(ranked[item.track].map(({ candidate, score }) => [candidate.id, score]));
+  };
+  const rows = (["first", "final"] as const).flatMap((group) =>
+    ([["Shared words", false], ["AI", true]] as const).map(([name, withAi]) => ({ group, name, ...measure(scores(withAi), group) })),
   );
   writeFileSync(
-    file("RESULTS.md"),
-    ["# Results", "", "Written by `npm run evaluate`.", "", "| Jobs | Method | Right people in the top 5 | Of those who used other words | Jobs where the lookalike beat a right person |", "| :-- | :-- | :-- | :-- | :-- |", ...rows, ""].join("\n"),
+    new URL("./RESULTS.md", import.meta.url),
+    [
+      "# Results", "", "Written by `npm run evaluate`.", "",
+      "| Jobs | Matching | Right people in the top 5 | Of those who used other words | Jobs where the lookalike beat a right person |",
+      "| :-- | :-- | :-- | :-- | :-- |",
+      ...rows.map((row) => `| ${row.group} | ${row.name} | ${row.found} of ${row.right} | ${row.foundOtherWords} of ${row.right / 2} | ${row.fooled} of ${row.jobs} |`),
+      "",
+    ].join("\n"),
   );
 
-  const before = measure(today, "held out");
-  const after = measure(together(vectors, MEANING_SHARE), "held out");
-  expect(after.found).toBeGreaterThan(before.found);
-  expect(after.foundOtherWords).toBeGreaterThan(before.foundOtherWords);
-});
+  const [, , words, ai] = rows;
+  expect(ai.found).toBeGreaterThan(words.found);
+  expect(ai.foundOtherWords).toBeGreaterThan(words.foundOtherWords);
+}, 120_000);

@@ -1,7 +1,0 @@
-{
-  "name": "hireorbit-evaluation",
-  "private": true,
-  "type": "module",
-  "scripts": { "embed": "node embed.mjs" },
-  "devDependencies": { "@huggingface/transformers": "^4.3.2" }
-}

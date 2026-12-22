@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { SAMPLE_CANDIDATES } from "@/data/sample-candidates";
 import { describeRole, JOB_ROLES } from "@/data/job-roles";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
+import { useMeaning, type MeaningState } from "@/lib/ai/use-meaning";
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
 import { parseJob } from "@/lib/matching/parse-job";
 import { rankCandidates } from "@/lib/matching/rank";
@@ -18,6 +19,18 @@ import { Requirements } from "./requirements";
 const WEAK_SCORE = 40;
 const firstJob = SAMPLE_JOBS[0].text;
 const READY_TEXTS = new Set(Object.values(JOB_ROLES).flat().flatMap(({ roles }) => roles.map(describeRole)));
+
+/** The first use downloads the model, so it waits for a click on phones and when the browser is set to save data. */
+const startWithAi = () =>
+  window.matchMedia("(min-width: 60rem)").matches && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+
+function aiNote({ status, progress }: MeaningState): string {
+  if (status === "ready") return "Ranked with AI, which compares what the work means and not only the words.";
+  if (status === "failed") return "AI matching could not start on this device, so people are ranked by shared words.";
+  if (status === "off") return "Ranked by shared words. AI matching downloads about 40 MB the first time.";
+  if (progress === 0) return "Getting AI matching ready. The first time takes a little longer.";
+  return `AI is reading the profiles, ${Math.floor(progress * 100)}% done. Until then, people are ranked by shared words.`;
+}
 
 type FileProblem = { fileName: string; message: string };
 
@@ -42,12 +55,14 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
   const [includeSamples, setIncludeSamples] = useState(true);
   const [chosenTrack, setChosenTrack] = useState<Track>("experienced");
   const [showWeak, setShowWeak] = useState(false);
+  const [useAi, setUseAi] = useState(startWithAi);
   const { busy, problem: jobProblem, run } = useAction();
   const nextId = useRef(1);
   const peopleSection = useRef<HTMLElement>(null);
 
   const people = useMemo(() => [...joined, ...uploads, ...(includeSamples ? SAMPLE_CANDIDATES : [])], [joined, uploads, includeSamples]);
-  const shortlist = useMemo(() => rankCandidates(job, people), [job, people]);
+  const meaning = useMeaning(job.description, people, useAi);
+  const shortlist = useMemo(() => rankCandidates(job, people, meaning.read), [job, people, meaning.read]);
 
   // Fall back to the list that has people when the chosen one is empty.
   const other: Track = chosenTrack === "experienced" ? "fresher" : "experienced";
@@ -150,6 +165,10 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
           </div>
           <div className="pool-actions">
             <label className="check">
+              <input type="checkbox" checked={useAi} onChange={(event) => setUseAi(event.target.checked)} />
+              AI matching
+            </label>
+            <label className="check">
               <input type="checkbox" checked={includeSamples} onChange={(event) => setIncludeSamples(event.target.checked)} />
               Include sample people
             </label>
@@ -169,6 +188,8 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
             </label>
           </div>
         </div>
+
+        <p className="ai-note" role="status">{aiNote(meaning)}</p>
 
         {uploads.length > 0 && (
           <p className="uploads">
