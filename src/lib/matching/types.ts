@@ -128,6 +128,8 @@ export type MatchResult = {
   score: number;
   parts: ScorePart[];
   skills: SkillMatch[];
+  /** The line of work the AI found closest to the job, when the person is close enough. */
+  similarLine?: string;
 };
 
 export type Excluded = { candidate: Candidate; reasons: string[] };

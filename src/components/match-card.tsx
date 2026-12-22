@@ -104,7 +104,7 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
 const SHOWN_SKILLS = 6;
 
 export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
-  const { candidate, parts, score, skills } = result;
+  const { candidate, parts, score, skills, similarLine } = result;
   const name = (id: string) => getSkill(id).name;
   const has = skills.filter(({ status }) => status === "shown" || status === "listed");
   const must = skills.filter(({ need }) => need === "must");
@@ -138,8 +138,9 @@ export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
         {has.slice(0, SHOWN_SKILLS).map(({ id }) => <li key={id}>{name(id)}</li>)}
         {has.length > SHOWN_SKILLS && <li className="more">{has.length - SHOWN_SKILLS} more</li>}
       </ul>
-      {missing.length > 0 && <p className="lacks">Not in the profile: {missing.slice(0, 3).map(({ id }) => name(id)).join(", ")}{missing.length > 3 && ` and ${missing.length - 3} more`}</p>}
+      {missing.length > 0 && <p className="lacks">Not named in the profile: {missing.slice(0, 3).map(({ id }) => name(id)).join(", ")}{missing.length > 3 && ` and ${missing.length - 3} more`}</p>}
       {best && <p className="proof"><Proof {...best} /></p>}
+      {!best && similarLine && <p className="proof">Similar work: <q>{similarLine}</q></p>}
 
       <Contact candidate={candidate} jobTitle={jobTitle} proven={proven} openContact={openContact} />
 
