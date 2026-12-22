@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { answersHere, goToGoogle, type SignInPage } from "./google";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -68,11 +69,20 @@ const SIGN_IN_OPTIONS: Record<Provider, Record<string, string>> = {
 };
 
 /** Leaves the page for the provider, which sends the person back to `returnTo`. */
-export async function signInWith(provider: Provider, returnTo: string): Promise<void> {
+export async function signInWith(provider: Provider, returnTo: SignInPage): Promise<void> {
+  if (provider === "google" && answersHere()) return goToGoogle(returnTo);
   const { error } = await accountClient()!.auth.signInWithOAuth({
     provider,
     options: { redirectTo: `${window.location.origin}${returnTo}`, queryParams: SIGN_IN_OPTIONS[provider] },
   });
+  if (error) throw signInError(error);
+}
+
+/** Supabase checks Google's signature and the nonce before it signs anyone in. */
+export async function confirmGoogle(token: string, nonce: string): Promise<void> {
+  const supabase = accountClient();
+  if (!supabase) throw new AccountError("Accounts are not set up on this copy of the app.");
+  const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token, nonce });
   if (error) throw signInError(error);
 }
 

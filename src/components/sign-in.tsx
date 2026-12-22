@@ -2,13 +2,14 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { confirmCode, readyProviders, sendCode, signInWith, type Provider } from "@/lib/accounts/client";
+import type { SignInPage } from "@/lib/accounts/google";
 import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import { useAccounts, useAction } from "./account-store";
 import { Field } from "./field";
 import { GoogleMark, LinkedInMark } from "./marks";
 import { SignOut } from "./sign-out";
 
-type Props = { returnTo: "/recruiter" | "/candidate" | "/review"; label: string; hint: string; providers?: Provider[]; workOnly?: boolean };
+type Props = { returnTo: SignInPage; label: string; hint: string; providers?: Provider[]; workOnly?: boolean };
 
 const PROVIDERS = {
   google: { name: "Google", Mark: GoogleMark },
