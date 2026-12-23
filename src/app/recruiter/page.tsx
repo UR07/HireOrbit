@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <>
       <SiteHeader canSwitch />
-      <RecruiterSide />
+      <div className="for-recruiters"><RecruiterSide /></div>
     </>
   );
 }

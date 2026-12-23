@@ -3,8 +3,9 @@
 import Link from "next/link";
 import type { PointerEvent, ReactNode } from "react";
 import { SIDES, type Side } from "@/lib/accounts/side";
+import { BLUE, CORAL, Light } from "./light";
 
-/** A home page choice that leans towards the mouse and lights up under it. */
+/** A home page choice. Its light leans towards the mouse. */
 export function SideCard({ side, children }: { side: Side; children: ReactNode }) {
   function follow(event: PointerEvent<HTMLAnchorElement>) {
     if (event.pointerType !== "mouse") return;
@@ -16,5 +17,10 @@ export function SideCard({ side, children }: { side: Side; children: ReactNode }
     event.currentTarget.style.removeProperty("--x");
     event.currentTarget.style.removeProperty("--y");
   }
-  return <Link href={SIDES[side].href} className={`side side-${side}`} onPointerMove={follow} onPointerLeave={rest}>{children}</Link>;
+  return (
+    <Link href={SIDES[side].href} className={`side side-${side}`} onPointerMove={follow} onPointerLeave={rest}>
+      <Light {...(side === "recruiter" ? BLUE : CORAL)} />
+      {children}
+    </Link>
+  );
 }

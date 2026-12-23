@@ -12,6 +12,7 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. A reviewer approves each company at `/review`. Before that, the recruiter sees only sample people.
 * Refuses job posts that ask candidates for money.
 * Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
+* Lets a candidate say how they like to work, as a coloured light and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
 * Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
 
 All sample people, companies and contact details are invented.
@@ -68,5 +69,6 @@ insert into private.admins (email) values ('reviewer@example.com');
 * `src/lib/matching` reads jobs and ranks people
 * `src/lib/resume` reads resume files
 * `src/lib/accounts` checks recruiters, builds candidate profiles and makes contact links
+* `src/lib/aura.ts` holds the lights: what a place means, its colours and how it is saved
 * `src/components` holds the screens
 * `tests` covers parsing, ranking, fairness, account checks, contact links and database access

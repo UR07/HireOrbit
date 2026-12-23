@@ -12,6 +12,7 @@ const STEPS = {
     ["Contact them in one click", "LinkedIn, Gmail or a phone call, depending on what the person chose to share."],
   ],
   Candidate: [
+    ["Choose your light", "Drag it to where you feel like yourself, and pick three words people use for you. Recruiters see them, and they never change your score."],
     ["Sign in", "Use Google, LinkedIn or a code sent to your email. It is free."],
     ["Add your resume", "It is read in your browser and fills in your profile. The file itself is not kept."],
     ["Choose what to share", "Decide whether recruiters can use your LinkedIn, email, phone or WhatsApp."],
@@ -39,7 +40,7 @@ export function Walkthrough() {
   return (
     <>
       <Choice label="Show the steps for" options={["Recruiter", "Candidate"]} value={side} onChange={setSide} />
-      <ol className="walk" key={side}>
+      <ol className={`walk walk-${side.toLowerCase()}`} key={side}>
         {STEPS[side].map(([title, text]) => <li key={title}><h2>{title}</h2><p>{text}</p></li>)}
       </ol>
       <section className="score-mix">

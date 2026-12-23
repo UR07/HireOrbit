@@ -10,7 +10,7 @@ export function Brand() {
   const path = usePathname();
   const { side } = useAccounts();
   const href = side ? SIDES[side].href : "/";
-  const logo = <><img src="/logo-on-dark.svg" alt="" width={40} height={40} />HireOrbit</>;
+  const logo = <><img src="/logo-ink.svg" alt="" width={34} height={34} />HireOrbit</>;
   // On their own page a plain link loads it again, which closes a half open form and shows the profile.
   return path === href ? <a href={href} className="brand">{logo}</a> : <Link href={href} className="brand">{logo}</Link>;
 }

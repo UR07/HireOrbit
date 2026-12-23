@@ -6,6 +6,7 @@ import { callAccount } from "@/lib/accounts/client";
 import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account, type JobPost } from "./account-store";
+import { BLUE, Light } from "./light";
 import { RecruiterSignup } from "./recruiter-signup";
 import { SideLock } from "./side-lock";
 import { AccountProblem, SignIn, WrongSide } from "./sign-in";
@@ -21,19 +22,19 @@ function Recruiting() {
   if (problem && !account) return <AccountProblem />;
   if (!account) {
     return (
-      <main className="form-page">
-        <h1>Reach people who fit the job</h1>
-        <p className="lead">Candidates trust us with their future, so every recruiter is checked before seeing anyone.</p>
-        <ol className="steps">
-          <li><strong>Who you are.</strong> Sign in with LinkedIn, or with your company email.</li>
-          <li><strong>Company proof.</strong> Your profile, website and registration must agree.</li>
-          <li><strong>Human review.</strong> A person approves you. Then candidates appear.</li>
-        </ol>
-        <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." providers={["linkedin_oidc"]} workOnly />
-        <div className="tip">
-          <h2>Just looking?</h2>
-          <p>Try the matching with invented people. No sign in needed.</p>
-          <button type="button" className="secondary" onClick={() => setDemo(true)}>Try with sample people</button>
+      <main className="stage stage-recruiter">
+        <div className="step step-facts">
+          <div className="backlight" aria-hidden="true"><Light {...BLUE} /></div>
+          <h1>Reach people who fit the job</h1>
+          <p className="lead">Candidates trust us with their future, so every recruiter is checked before seeing anyone.</p>
+          <ol className="steps">
+            <li><strong>Who you are.</strong> Sign in with LinkedIn, or with your company email.</li>
+            <li><strong>Company proof.</strong> Your profile, website and registration must agree.</li>
+            <li><strong>Human review.</strong> A person approves you. Then candidates appear.</li>
+          </ol>
+          <SignIn returnTo="/recruiter" label="Official work email" hint="Gmail, Yahoo and similar are not accepted." providers={["linkedin_oidc"]} workOnly />
+          <p className="step-says">Just looking? The demo uses invented people and needs no sign in.</p>
+          <p className="step-more"><button type="button" className="text-button" onClick={() => setDemo(true)}>Try with sample people</button></p>
         </div>
       </main>
     );

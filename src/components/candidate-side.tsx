@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { coloursOf, type Aura } from "@/lib/aura";
 import { fromStored } from "@/lib/accounts/candidate-profile";
 import { accountClient, callAccount } from "@/lib/accounts/client";
 import type { ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account } from "./account-store";
+import { AuraEditor } from "./aura-editor";
 import { CandidateSignup } from "./candidate-signup";
+import { CandidateStart } from "./candidate-start";
+import { BLUE, Light } from "./light";
 import { BinMark, FileMark, PauseMark, PlayMark } from "./marks";
 import { SideLock } from "./side-lock";
-import { AccountProblem, SignIn } from "./sign-in";
+import { AccountProblem } from "./sign-in";
 
 export const CandidateSide = () => <SideLock side="candidate"><Looking /></SideLock>;
 
@@ -16,20 +20,7 @@ function Looking() {
   const { ready, account, problem } = useAccounts();
   if (!ready) return <main className="form-page" aria-busy="true" />;
   if (problem && !account) return <AccountProblem />;
-  if (!account) {
-    return (
-      <main className="form-page">
-        <h1>Let the right recruiters find you</h1>
-        <p className="lead">Add your resume once. When a job fits your skills, an approved recruiter can contact you.</p>
-        <ul className="steps promises">
-          <li>You choose what recruiters can see.</li>
-          <li>Every recruiter is checked by a person first.</li>
-          <li>You see which company opened your details.</li>
-        </ul>
-        <SignIn returnTo="/candidate" label="Your email" hint="We send a code to confirm it is yours. Gmail is fine." providers={["google", "linkedin_oidc"]} />
-      </main>
-    );
-  }
+  if (!account) return <CandidateStart />;
   if (!account.candidate) return <CandidateSignup email={account.email} />;
   return <Profile email={account.email} candidate={account.candidate} />;
 }
@@ -49,10 +40,8 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
     // Load once when the profile opens.
   }, []);
 
-  if (editing) return <CandidateSignup email={email} onCancel={() => setEditing(false)} />;
-
   const { name, paused, shares } = candidate;
-  const { yearsExperience, location } = fromStored({ id: "me", name, profile: candidate.profile });
+  const { yearsExperience, location, aura = { words: [] } } = fromStored({ id: "me", name, profile: candidate.profile });
   const shared: Record<ContactMethod, [string, string | null]> = {
     linkedin: ["LinkedIn", candidate.linkedin],
     email: ["Email", candidate.email],
@@ -60,10 +49,31 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
     whatsapp: ["WhatsApp", candidate.phone],
   };
 
+  if (!opens && !problem) return <main className="form-page" aria-busy="true" />;
+  if (editing) return <CandidateSignup email={email} aura={aura} onCancel={() => setEditing(false)} />;
+
+  const firstName = name.split(" ")[0];
+  // The newest company that opened the details, unless the candidate reported it.
+  const met = paused ? undefined : opens?.find(({ reported }) => !reported);
+  const { ring, core } = coloursOf(aura.light);
+
   return (
     <main className="form-page">
-      <h1>{paused ? "Your profile is paused" : `${name.split(" ")[0]}, recruiters can now find you`}</h1>
-      <p className="lead">{paused ? "Recruiters cannot see you until you turn it back on." : "You appear when a job fits your skills and experience."}</p>
+      <section className={`meeting ${met ? "meeting-two" : ""} ${paused ? "meeting-off" : ""}`}>
+        <Light ring={ring} core={core} />
+        {met && <Light {...BLUE} />}
+        <p><strong>{firstName}</strong>{aura.words.length > 0 && <span>{aura.words.join(", ").toLowerCase()}</span>}</p>
+        {met && <p><strong>{met.company}</strong><span>{met.job}</span></p>}
+        {met && <h1>You overlap</h1>}
+      </section>
+      {met ? (
+        <p className="lead">{met.company} opened your contact details for {met.job}. They may write or call you soon.</p>
+      ) : (
+        <>
+          <h1>{paused ? "Your profile is paused" : `${firstName}, recruiters can now find you`}</h1>
+          <p className="lead">{paused ? "Recruiters cannot see you until you turn it back on." : "You appear when a job fits your skills and experience."}</p>
+        </>
+      )}
       <section className="shared">
         <h2>What approved recruiters see</h2>
         <dl>
@@ -74,6 +84,8 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
         </dl>
         <p className="hint">They also see the work, projects and skills in your resume. Contact details show only when they choose to contact you.</p>
       </section>
+
+      <MyLight candidate={candidate} aura={aura} />
 
       <section className="shared">
         <h2>Who opened your contact details</h2>
@@ -98,6 +110,38 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
       </div>
       <p className="safety"><strong>Never pay for a job.</strong> A real recruiter will not ask you for a fee, a deposit, an OTP or bank details.</p>
     </main>
+  );
+}
+
+/** Saves a new light on its own, without asking for the resume again. */
+function MyLight({ candidate, aura }: { candidate: NonNullable<Account["candidate"]>; aura: Aura }) {
+  const { refresh } = useAccounts();
+  const { busy, problem, run } = useAction();
+  const [changed, setChanged] = useState<Aura>();
+
+  const save = () => run(async () => {
+    const { name, phone, linkedin, shares, profile } = candidate;
+    await callAccount("save_candidate", {
+      details: { name, phone: phone ?? "", linkedin: linkedin ?? "", shares, agreed: true },
+      profile: { ...(profile as object), aura: changed },
+    });
+    await refresh();
+    setChanged(undefined);
+  });
+
+  return (
+    <section className="shared">
+      <h2>How you like to work</h2>
+      <AuraEditor aura={changed ?? aura} onChange={setChanged} />
+      {problem && <p className="field-problem" role="alert">{problem}</p>}
+      {changed && (
+        <div className="form-actions spaced">
+          <button type="button" className="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save my light"}</button>
+          <button type="button" className="text-button" disabled={busy} onClick={() => setChanged(undefined)}>Keep the old one</button>
+        </div>
+      )}
+      <p className="hint">Approved recruiters see this beside your name. It never changes your score.</p>
+    </section>
   );
 }
 

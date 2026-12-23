@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { BLUE, Light } from "./light";
 
 type Field = { skills: string[]; people: string[] };
 
@@ -29,20 +30,23 @@ export function MatchOrbit() {
 
   return (
     <section className="orbit" aria-label="Try how matching works">
-      <svg viewBox="-200 -200 400 400" aria-hidden="true">
-        <circle r="92" className="ring ring-near" />
-        <circle r="160" className="ring" />
-        <g className="orbit-turn">
-          {people.map((_, index) => (
-            <g key={index} className="person" data-fits={wanted.length > 0 && fits[index]} style={{ "--angle": `${(index * 360) / people.length}deg` } as CSSProperties}>
-              <circle cy="-15" r="8" />
-              <path d="M-19-15C-14-7-7-4 0-4S14-7 19-15C18-4 9 2 0 2S-18-4-19-15Z" />
-            </g>
-          ))}
-        </g>
-        <text className="orbit-count" y="12">{count}</text>
-        <text className="orbit-label" y="36">{count === 1 ? "person fits" : "people fit"}</text>
-      </svg>
+      <div className="orbit-picture">
+        <Light {...BLUE} />
+        <svg viewBox="-200 -200 400 400" aria-hidden="true">
+          <circle r="92" className="ring" />
+          <circle r="160" className="ring" />
+          <g className="orbit-turn">
+            {people.map((_, index) => (
+              <g key={index} className="person" data-fits={wanted.length > 0 && fits[index]} style={{ "--angle": `${(index * 360) / people.length}deg` } as CSSProperties}>
+                <circle cy="-15" r="8" />
+                <path d="M-19-15C-14-7-7-4 0-4S14-7 19-15C18-4 9 2 0 2S-18-4-19-15Z" />
+              </g>
+            ))}
+          </g>
+          <text className="orbit-count" y="12">{count}</text>
+          <text className="orbit-label" y="36">{count === 1 ? "person fits" : "people fit"}</text>
+        </svg>
+      </div>
       <p className="orbit-ask">What does your job need?</p>
       <div className="fields" role="group" aria-label="Kind of work">
         {Object.keys(FIELDS).map((name) => <button key={name} type="button" aria-pressed={name === field} onClick={() => choose(name)}>{name}</button>)}

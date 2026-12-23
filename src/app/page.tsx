@@ -12,28 +12,19 @@ export default function Page() {
       <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("${SIDE_KEY}"))document.documentElement.dataset.returning=""}catch{}` }} />
       <HomeGate>
         <main className="welcome">
-          <div className="hero">
-            <h1>The job says it. <span>The resume proves it.</span></h1>
-            <p className="lead">HireOrbit reads both and introduces the right people. Which side are you on?</p>
+          <div className="stage sides">
+            <h1 className="unseen">HireOrbit. Which side are you on?</h1>
+            <SideCard side="candidate"><strong>I&apos;m looking <br />for work</strong><span>Glow, and be found</span></SideCard>
+            <SideCard side="recruiter"><strong>I&apos;m looking <br />for someone</strong><span>Find who fits your light</span></SideCard>
           </div>
-          <div className="sides">
-            <SideCard side="recruiter">
-              <h2>Recruiter</h2>
-              <p className="sample-line">Strong <mark>Selenium</mark> and <mark>Java</mark>, 0 to 3 years</p>
-              <p>Post a job, see the people who fit it, and contact them directly.</p>
-              <small>Needs LinkedIn or a company email.</small>
-              <span>Find people <i aria-hidden="true">→</i></span>
-            </SideCard>
-            <SideCard side="candidate">
-              <h2>Candidate</h2>
-              <p className="sample-line">Built a <mark>Selenium</mark> and <mark>Java</mark> suite of 640 tests</p>
-              <p>Add your resume once and let approved recruiters find you.</p>
-              <small>Free for candidates.</small>
-              <span>Get found <i aria-hidden="true">→</i></span>
-            </SideCard>
+          <div className="intro">
+            <div>
+              <h2>The job says it. The resume proves it.</h2>
+              <p className="lead">HireOrbit reads both and introduces the right people. A match is two lights overlapping: what the job needs, and what someone has really done.</p>
+              <p className="safety"><strong>Never pay for a job.</strong> Recruiters here may not ask for a fee, a deposit or bank details.</p>
+            </div>
+            <MatchOrbit />
           </div>
-          <MatchOrbit />
-          <p className="safety"><strong>Never pay for a job.</strong> Recruiters here may not ask for a fee, a deposit or bank details.</p>
         </main>
       </HomeGate>
     </>

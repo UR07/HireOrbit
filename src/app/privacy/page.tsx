@@ -12,7 +12,7 @@ export default function Page() {
       <main className="form-page policy">
         <h1>Privacy policy</h1>
         <p className="lead">HireOrbit introduces candidates to recruiters. This page says what we keep, who sees it and how to remove it.</p>
-        <p className="hint">Last updated 22 December 2026. HireOrbit is new and still being tested.</p>
+        <p className="hint">Last updated 23 December 2026. HireOrbit is new and still being tested.</p>
 
         <h2>Signing in</h2>
         <p>You sign in with an email code, Google or LinkedIn. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. From LinkedIn we receive your name, email address and profile picture, and our reviewers use the name and picture to check recruiters. We cannot read your Gmail, contacts, files or LinkedIn messages.</p>
@@ -21,6 +21,7 @@ export default function Page() {
         <ul>
           <li>Your resume is read in your browser. The file itself is not uploaded or kept.</li>
           <li>We keep the profile you check and save: name, email, phone and LinkedIn if you add them, location, experience, projects, skills, education, notice period and expected salary.</li>
+          <li>If you choose a light and three words for how you like to work, we keep them with your profile and approved recruiters see them. They are never part of a score. Before you sign in, they stay in your browser.</li>
           <li>Approved recruiters who have posted a job can see your name and work profile. They can open only the contact details you chose to share.</li>
           <li>We record which recruiter opened your contact details, for which job and when, and show that to you.</li>
           <li>If you report a recruiter, our reviewers see your reason and note.</li>
@@ -37,7 +38,7 @@ export default function Page() {
         <h2>How AI is used</h2>
         <ul>
           <li>An AI model compares the work in a profile with the work in a job. It runs inside the recruiter&apos;s browser, so profiles and resumes are not sent to an AI company or used to train AI.</li>
-          <li>It reads job titles, work, projects and skills. It is not given your name, contact details, employers, college, location or photo.</li>
+          <li>It reads job titles, work, projects and skills. It is not given your name, contact details, employers, college, location, photo or light.</li>
           <li>It changes the order in which people are suggested. It does not reject anyone, and the recruiter decides whom to contact.</li>
         </ul>
 

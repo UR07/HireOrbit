@@ -1,3 +1,4 @@
+import { readAura } from "@/lib/aura";
 import type { Candidate, Project, Role } from "@/lib/matching/types";
 
 /** Every person, company and college here is invented. Contact details cannot reach anyone. */
@@ -221,9 +222,56 @@ const drafts: Draft[] = [
   },
 ];
 
+/** Where each sample person likes to work, from calm to rush and from crowd to alone, and their three words. */
+const AURAS: Record<string, [x: number, y: number, words: string]> = {
+  s01: [0.47, 0.4, "Warm Steady Stubborn"],
+  s02: [0.37, 0.47, "Quick Patient Kind"],
+  s03: [0.54, 0.59, "Warm Steady Bold"],
+  s04: [0.66, 0.46, "Steady Bold Kind"],
+  s05: [0.29, 0.19, "Quick Curious Kind"],
+  s06: [0.72, 0.41, "Quick Exact Funny"],
+  s07: [0.64, 0.68, "Quick Funny Bold"],
+  s08: [0.83, 0.42, "Warm Exact Patient"],
+  s09: [0.67, 0.1, "Warm Bold Stubborn"],
+  s10: [0.78, 0.21, "Quick Exact Bold"],
+  s11: [0.87, 0.1, "Exact Kind Stubborn"],
+  s12: [0.36, 0.81, "Warm Steady Curious"],
+  s13: [0.5, 0.56, "Exact Bold Curious"],
+  s14: [0.16, 0.25, "Quick Steady Kind"],
+  s15: [0.24, 0.59, "Warm Funny Stubborn"],
+  s16: [0.54, 0.59, "Warm Steady Funny"],
+  s17: [0.2, 0.66, "Steady Exact Curious"],
+  s18: [0.13, 0.39, "Quick Curious Stubborn"],
+  s19: [0.79, 0.19, "Patient Tidy Kind"],
+  s20: [0.27, 0.26, "Warm Bold Kind"],
+  s21: [0.74, 0.36, "Quick Exact Bold"],
+  s22: [0.28, 0.32, "Quick Funny Kind"],
+  s23: [0.18, 0.73, "Warm Bold Curious"],
+  s24: [0.75, 0.5, "Quick Exact Kind"],
+  s25: [0.44, 0.28, "Patient Bold Curious"],
+  s26: [0.86, 0.55, "Steady Funny Stubborn"],
+  s27: [0.65, 0.8, "Warm Steady Stubborn"],
+  s28: [0.31, 0.23, "Quick Steady Kind"],
+  s29: [0.11, 0.15, "Exact Funny Bold"],
+  s30: [0.59, 0.87, "Steady Funny Patient"],
+  s31: [0.48, 0.32, "Quick Funny Curious"],
+  s32: [0.66, 0.15, "Steady Tidy Curious"],
+  s33: [0.71, 0.41, "Steady Funny Tidy"],
+  s34: [0.38, 0.84, "Steady Funny Curious"],
+  s35: [0.24, 0.6, "Quick Steady Exact"],
+  s36: [0.79, 0.26, "Tidy Curious Stubborn"],
+  s37: [0.54, 0.17, "Funny Tidy Curious"],
+};
+
+function auraOf(id: string) {
+  const [x, y, words] = AURAS[id];
+  return readAura({ light: { x, y }, words: words.split(" ") });
+}
+
 export const SAMPLE_CANDIDATES: Candidate[] = drafts.map(({ course, shares, certificates = [], projects = [], ...rest }) => ({
   ...rest,
   source: "sample",
+  aura: auraOf(rest.id),
   certificates,
   projects,
   courses: [{ name: course }],
