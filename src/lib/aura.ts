@@ -27,7 +27,9 @@ const mix = (from: Colour, to: Colour, share: number) => from.map((value, index)
 const css = (colour: Colour) => colour.map(Math.round).join(" ");
 
 function ringOf({ x, y }: Light): Colour {
-  const colour = mix(mix(CALM_CROWD, BUSY_CROWD, x), mix(CALM_ALONE, BUSY_ALONE, x), y);
+  const straight = mix(mix(CALM_CROWD, BUSY_CROWD, x), mix(CALM_ALONE, BUSY_ALONE, x), y);
+  // Coral and blue cancel out to grey halfway down the calm side, so gold takes over there.
+  const colour = mix(straight, GOLD, (1 - x) * (4 * y * (1 - y)) ** 6);
   const middle = (Math.max(...colour) + Math.min(...colour)) / 2;
   // Mixing two colours dulls them, so the result is made a little stronger again.
   return colour.map((value) => Math.max(60, Math.min(255, middle + (value - middle) * 1.35 + 14))) as Colour;
