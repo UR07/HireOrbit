@@ -121,14 +121,21 @@ body:has(.stage) .top { position: absolute; inset: 0 0 auto; background: none; b
 .light-field { position: relative; flex: 1; min-height: 17rem; max-height: 32rem; margin-top: 1rem; border-radius: var(--round); color: var(--ink); cursor: grab; touch-action: none; user-select: none; }
 /* While it moves, the glass is the pointer. A hand on top would hide the word again. */
 .light-field:active { cursor: none; }
+@media (hover: hover) { .follows-mouse { cursor: none; } }
+/* Registered as numbers, so the glass can glide to the mouse and back instead of jumping. */
+@property --x { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --y { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --over { syntax: "<number>"; inherits: true; initial-value: 0; }
+.follows-mouse { transition: --x 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), --y 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), --over 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.follows-mouse:hover { transition-duration: 0.14s; }
 .washes, .places, .glass-field { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .light-field .wash { --size: 135%; left: calc(10% + var(--x) * 80%); top: calc(8% + var(--y) * 86%); }
 .light-field .wash-mine { --size: 76%; --strength: 90%; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); }
-.light-field { --glass: calc(4.75rem + var(--near) * 1.35rem); --zoom: calc(1.12 + var(--near) * 0.36); }
+.light-field { --glass: calc(4.75rem + var(--over) * 1.35rem); --zoom: calc(1.12 + var(--over) * 0.36); }
 .places span { position: absolute; font-weight: 600; line-height: 1.15; text-align: center; white-space: pre; }
 @media (hover: hover) {
-  .places-around span { pointer-events: auto; transition: scale 0.2s ease-out; }
-  .places-around span:hover { scale: 1.3; }
+  .light-field:not(.follows-mouse) .places-around span { pointer-events: auto; transition: scale 0.2s ease-out; }
+  .light-field:not(.follows-mouse) .places-around span:hover { scale: 1.3; }
 }
 .places-around { mask: radial-gradient(circle calc(var(--glass) / 2) at calc(var(--x) * 100%) calc(var(--y) * 100%), transparent 98%, #000); }
 .glass-field { container-type: size; }

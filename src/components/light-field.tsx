@@ -18,27 +18,57 @@ function nearness({ x, y }: Place) {
   return share * share * (3 - 2 * share);
 }
 
-/** A place to stand between calm and rush, and between people and quiet. Drag it, tap it, or use the arrow keys. */
-export function LightField({ light, onChange }: { light: Place; onChange: (light: Place) => void }) {
+/** How long the mouse has to stay still for a place to count as chosen. */
+const PAUSE = 250;
+
+/**
+ * A place to stand between calm and rush, and between people and quiet. Drag it, tap it, or use the arrow keys.
+ * With `followsMouse` the glass also moves without a click. The way to the next button leads over the edge, so when
+ * the mouse leaves, the glass goes back to where it last paused.
+ */
+export function LightField({ light, onChange, followsMouse = false }: { light: Place; onChange: (light: Place) => void; followsMouse?: boolean }) {
   const id = useId();
   const dragging = useRef(false);
+  const chosen = useRef(light);
+  const pause = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  function choose(place: Place) {
+    clearTimeout(pause.current);
+    chosen.current = place;
+  }
 
   function follow(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    onChange(placeLight((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height));
+    const place = placeLight((event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height);
+    clearTimeout(pause.current);
+    pause.current = setTimeout(() => { chosen.current = place; }, PAUSE);
+    onChange(place);
+  }
+
+  function onPointerEnd() {
+    dragging.current = false;
+    choose(light);
+  }
+
+  function onPointerLeave() {
+    if (!followsMouse || dragging.current) return;
+    clearTimeout(pause.current);
+    onChange(chosen.current);
   }
 
   function onKeyDown(event: KeyboardEvent) {
     const move = KEYS[event.key];
     if (!move) return;
     event.preventDefault();
-    onChange(placeLight(light.x + move[0], light.y + move[1]));
+    const place = placeLight(light.x + move[0], light.y + move[1]);
+    choose(place);
+    onChange(place);
   }
 
   return (
     <div
-      className="light-field"
-      style={{ "--x": light.x, "--y": light.y, "--near": nearness(light) } as CSSProperties}
+      className={followsMouse ? "light-field follows-mouse" : "light-field"}
+      style={{ "--x": light.x, "--y": light.y, "--over": nearness(light) } as CSSProperties}
       tabIndex={0}
       role="slider"
       aria-label="Where you feel like yourself"
@@ -49,9 +79,10 @@ export function LightField({ light, onChange }: { light: Place; onChange: (light
       aria-valuetext={describeLight(light)}
       onKeyDown={onKeyDown}
       onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture(event.pointerId); follow(event); }}
-      onPointerMove={(event) => { if (dragging.current) follow(event); }}
-      onPointerUp={() => { dragging.current = false; }}
-      onPointerCancel={() => { dragging.current = false; }}
+      onPointerMove={(event) => { if (dragging.current || (followsMouse && event.pointerType === "mouse")) follow(event); }}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onPointerLeave={onPointerLeave}
     >
       <div aria-hidden="true" className="washes">
         {CORNERS.map(([name, place]) => <i key={name} className="wash" style={{ "--ring": coloursOf(place).ring, "--x": place.x, "--y": place.y } as CSSProperties} />)}

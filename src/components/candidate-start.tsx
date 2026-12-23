@@ -46,7 +46,7 @@ export function CandidateStart() {
       <main className="stage">
         <div className="step">
           <h1 ref={title} tabIndex={-1}>Where do you feel like yourself?</h1>
-          <LightField light={light} onChange={(next) => setAura({ light: next, words })} />
+          <LightField followsMouse light={light} onChange={(next) => setAura({ light: next, words })} />
           <p className="step-says" role="status">{describeLight(light)}</p>
           <button type="button" className="primary" onClick={() => { keepAura({ light, words }); go("#words"); }}>This is my light</button>
           <p className="step-more"><button type="button" className="text-button" onClick={() => go("#sign-in")}>I already have a profile</button></p>
