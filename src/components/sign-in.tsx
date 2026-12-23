@@ -6,7 +6,7 @@ import type { SignInPage } from "@/lib/accounts/google";
 import { emailDomain, PUBLIC_MAIL } from "@/lib/accounts/recruiter-checks";
 import { useAccounts, useAction } from "./account-store";
 import { Field } from "./field";
-import { GoogleMark, LinkedInMark } from "./marks";
+import { GoogleMark, LinkedInMark, MailMark } from "./marks";
 import { SignOut } from "./sign-out";
 
 type Props = { returnTo: SignInPage; label: string; hint: string; providers?: Provider[]; workOnly?: boolean };
@@ -23,7 +23,9 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [wrong, setWrong] = useState("");
-  const [ready, setReady] = useState<Provider[]>([]);
+  /** Undefined until we know which providers are switched on. */
+  const [ready, setReady] = useState<Provider[]>();
+  const [byEmail, setByEmail] = useState(false);
   const { keepSide } = useAccounts();
   const { busy, problem, run } = useAction();
   const side = returnTo === "/review" ? undefined : returnTo === "/recruiter" ? "recruiter" : "candidate";
@@ -56,33 +58,36 @@ export function SignIn({ returnTo, label, hint, providers = GOOGLE_ONLY, workOnl
     });
   }
 
-  const offered = providers.filter((provider) => ready.includes(provider));
+  const offered = ready ? providers.filter((provider) => ready.includes(provider)) : providers;
+  const emailOpen = byEmail || sent || offered.length === 0;
   return (
     <form className="sign-in" onSubmit={submit} noValidate>
-      {sent ? (
-        <>
-          <p role="status">We sent an email to <strong>{email}</strong>. Enter the code from it, or open its link on this device.</p>
-          <Field label="Code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={setCode} />
-        </>
-      ) : (
-        <Field label={label} type="email" autoComplete="email" hint={hint} value={email} problem={wrong} onChange={(value) => { setEmail(value); setWrong(""); }} />
+      {!sent && offered.length > 0 && (
+        <div className="provider-buttons">
+          {offered.map((provider) => {
+            const { name, Mark } = PROVIDERS[provider];
+            return <button key={provider} type="button" className="secondary" disabled={busy || !ready} onClick={() => { keepSide(side); void run(() => signInWith(provider, returnTo)); }}><Mark /> Continue with {name}</button>;
+          })}
+          {!emailOpen && <button type="button" className="secondary" onClick={() => setByEmail(true)}><MailMark /> {workOnly ? "Use my work email" : "Use my email"}</button>}
+        </div>
       )}
-      {problem && <p className="field-problem" role="alert">{problem}</p>}
-      <div className="form-actions">
-        <button type="submit" className="primary" disabled={busy || (sent && !code.trim())}>{busy ? "One moment…" : sent ? "Sign in" : "Email me a code"}</button>
-        {sent && <button type="button" className="text-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>Use another email</button>}
-      </div>
-      {offered.length > 0 && !sent && (
-        <div className="provider">
-          <p className="or">or</p>
-          <div className="provider-buttons">
-            {offered.map((provider) => {
-              const { name, Mark } = PROVIDERS[provider];
-              return <button key={provider} type="button" className="secondary" disabled={busy} onClick={() => { keepSide(side); void run(() => signInWith(provider, returnTo)); }}><Mark /> Continue with {name}</button>;
-            })}
+      {emailOpen && (
+        <div className="by-email">
+          {sent ? (
+            <>
+              <p role="status">We sent an email to <strong>{email}</strong>. Enter the code from it, or open its link on this device.</p>
+              <Field label="Code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={setCode} />
+            </>
+          ) : (
+            <Field label={label} type="email" autoComplete="email" autoFocus={byEmail} hint={hint} value={email} problem={wrong} onChange={(value) => { setEmail(value); setWrong(""); }} />
+          )}
+          <div className="form-actions">
+            <button type="submit" className="primary" disabled={busy || (sent && !code.trim())}>{busy ? "One moment…" : sent ? "Sign in" : "Email me a code"}</button>
+            {sent && <button type="button" className="text-button" disabled={busy} onClick={() => { setSent(false); setCode(""); }}>Use another email</button>}
           </div>
         </div>
       )}
+      {problem && <p className="field-problem" role="alert">{problem}</p>}
     </form>
   );
 }

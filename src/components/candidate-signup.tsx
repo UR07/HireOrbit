@@ -1,21 +1,25 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { buildProfile, checkCandidate, CONTACT_METHODS, detailsFrom, toStored, type CandidateDetails, type CandidateProblems } from "@/lib/accounts/candidate-profile";
 import { callAccount } from "@/lib/accounts/client";
+import { coloursOf, keepAura, savedAura, type Aura } from "@/lib/aura";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
 import { CITY_NAMES } from "@/lib/matching/vocabulary";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { linkedinProfile } from "@/lib/accounts/linkedin";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAccounts, useAction } from "./account-store";
+import { AuraEditor } from "./aura-editor";
 import { Field, focusFirstProblem } from "./field";
+import { Backlight } from "./light";
 
 const SHARES: [ContactMethod, string][] = [["linkedin", "LinkedIn"], ["email", "Email"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"]];
 
-export function CandidateSignup({ email, onCancel }: { email: string; onCancel?: () => void }) {
+export function CandidateSignup({ email, aura: current, onCancel }: { email: string; /** The light on a profile that is being replaced. */ aura?: Aura; onCancel?: () => void }) {
   const { refresh } = useAccounts();
   const { busy, problem, run } = useAction();
+  const [aura] = useState(() => current ?? savedAura());
   const [resume, setResume] = useState<Candidate>();
   const [details, setDetails] = useState<CandidateDetails>();
   const [problems, setProblems] = useState<CandidateProblems>({});
@@ -29,7 +33,7 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
       const { text, links } = await readResumeFile(file);
       const read = parseResume(text, file.name, "me", { links });
       setResume(read);
-      setDetails({ ...detailsFrom(read), email });
+      setDetails({ ...detailsFrom(read), email, aura });
       setProblems({});
     } catch (error) {
       setFileProblem(error instanceof ResumeFileError ? error.message : "This resume could not be read.");
@@ -39,29 +43,32 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
 
   if (!resume || !details) {
     return (
-      <main className="form-page">
-        <h1>Add your resume</h1>
-        <p className="lead">We fill in your profile from it. You check everything and choose what recruiters can see.</p>
-        <label className="upload upload-large">
-          <input
-            type="file"
-            accept=".pdf,.docx,.txt"
-            disabled={reading}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void chooseFile(file);
-            }}
-          />
-          <span>{reading ? "Reading your resume…" : "Choose your resume"}</span>
-        </label>
-        <p className="hint">PDF, Word or text, up to 8 MB. The file itself is not uploaded or kept.</p>
-        {fileProblem && <p className="field-problem" role="alert">{fileProblem}</p>}
-        <div className="tip">
-          <h2>No resume ready?</h2>
-          <p>Open your own LinkedIn profile on a computer, choose Resources or More, then Save to PDF. Add that file here.</p>
+      <main className="stage stage-tinted" style={{ "--tint": coloursOf(aura.light).wash } as CSSProperties}>
+        <div className="step step-facts">
+          <Backlight light={aura.light} />
+          <h1>Add your resume</h1>
+          <p className="lead">We fill in your profile from it. You check everything and choose what recruiters can see.</p>
+          <label className="upload upload-large">
+            <input
+              type="file"
+              accept=".pdf,.docx,.txt"
+              disabled={reading}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void chooseFile(file);
+              }}
+            />
+            <span>{reading ? "Reading your resume…" : "Choose your resume"}</span>
+          </label>
+          <p className="hint">PDF, Word or text, up to 8 MB. The file itself is not uploaded or kept.</p>
+          {fileProblem && <p className="field-problem" role="alert">{fileProblem}</p>}
+          <div className="tip">
+            <h2>No resume ready?</h2>
+            <p>Open your own LinkedIn profile on a computer, choose Resources or More, then Save to PDF. Add that file here.</p>
+          </div>
+          {onCancel ? <p className="form-actions spaced"><button type="button" className="text-button" onClick={onCancel}>Keep my current profile</button></p> : <p className="hint spaced">Signed in as {email}</p>}
         </div>
-        {onCancel ? <p className="form-actions spaced"><button type="button" className="text-button" onClick={onCancel}>Keep my current profile</button></p> : <p className="hint spaced">Signed in as {email}</p>}
       </main>
     );
   }
@@ -89,6 +96,7 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
         details: { name, phone, linkedin: linkedinProfile(linkedin) ?? "", agreed, shares: CONTACT_METHODS.filter((method) => shares[method]) },
         profile: toStored(buildProfile(resume!, details!)),
       });
+      keepAura(undefined);
       await refresh();
       onCancel?.();
     });
@@ -117,6 +125,10 @@ export function CandidateSignup({ email, onCancel }: { email: string; onCancel?:
           <Field label="Notice period in days, optional" inputMode="numeric" value={details.noticeDays} problem={problems.noticeDays} onChange={(noticeDays) => set({ noticeDays })} />
         </div>
         <label className="check"><input type="checkbox" checked={details.willingToRelocate} onChange={(event) => set({ willingToRelocate: event.target.checked })} /> I am willing to move for work</label>
+
+        <h2>How you like to work</h2>
+        <p className="hint">Recruiters see your light and words beside your name. They never change your score.</p>
+        <AuraEditor aura={details.aura} onChange={(next) => set({ aura: next })} />
 
         <h2>How recruiters reach you</h2>
         <Field label="LinkedIn profile, recommended" inputMode="url" placeholder="linkedin.com/in/yourname" hint="Recruiters can see your work and message you there." value={details.linkedin} problem={problems.linkedin} onChange={(linkedin) => set({ linkedin })} />

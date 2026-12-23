@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Gantari } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account-store";
@@ -7,7 +7,7 @@ import { HelpChat } from "@/components/help-chat";
 import { PAGES } from "@/lib/pages";
 import "./globals.css";
 
-const font = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font" });
+const font = Gantari({ subsets: ["latin"], variable: "--font" });
 
 export const metadata: Metadata = {
   title: "HireOrbit",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0d0a1f" };
+export const viewport: Viewport = { themeColor: "#fdfdfd" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

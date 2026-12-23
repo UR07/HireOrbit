@@ -1,3 +1,5 @@
+import type { Aura } from "@/lib/aura";
+
 export type Family =
   | "testing"
   | "engineering"
@@ -54,6 +56,8 @@ export type Candidate = {
   /** For people who joined: what they share. The details load when a recruiter opens them. */
   shares?: ContactMethod[];
   fileName?: string;
+  /** How they like to work. Shown to recruiters and never scored. */
+  aura?: Aura;
 };
 
 /**

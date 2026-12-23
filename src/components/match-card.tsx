@@ -1,7 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { callLink, gmailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
+import { describeFor } from "@/lib/aura";
 import { getSkill, locateSkill } from "@/lib/matching/skills";
 import { useAction } from "./account-store";
+import { Overlap } from "./light";
 import { GmailMark, LinkedInMark, PhoneMark, WhatsAppMark } from "./marks";
 import type { Candidate, ContactMethod, MatchResult, SkillMatch } from "@/lib/matching/types";
 
@@ -120,6 +122,7 @@ export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
     candidate.source === "sample" && "Sample person",
     candidate.source === "upload" && candidate.fileName,
   ].filter(Boolean);
+  const feels = candidate.aura && describeFor(candidate.aura);
   const proven = skills.filter(({ status }) => status === "shown").slice(0, 2).map(({ id }) => name(id));
 
   return (
@@ -130,7 +133,7 @@ export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
           <p>{[latest?.title ?? candidate.courses[0]?.name, latest?.company].filter(Boolean).join(", ")}</p>
           <p className="facts">{facts.join(" · ")}</p>
         </div>
-        <p className="score" style={{ "--score": score } as CSSProperties}><strong>{score}</strong><span>of 100</span></p>
+        <p className="score"><Overlap score={score} light={candidate.aura?.light} /><span><strong>{score}</strong> of 100</span></p>
       </div>
 
       {must.length > 0 && <p className="fit">Has <strong>{must.length - missing.length - close.length} of {must.length}</strong> must have skills{close.length > 0 && `, and similar experience for ${close.length} more`}</p>}
@@ -139,6 +142,7 @@ export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
         {has.length > SHOWN_SKILLS && <li className="more">{has.length - SHOWN_SKILLS} more</li>}
       </ul>
       {missing.length > 0 && <p className="lacks">Not named in the profile: {missing.slice(0, 3).map(({ id }) => name(id)).join(", ")}{missing.length > 3 && ` and ${missing.length - 3} more`}</p>}
+      {feels && <p className="feels">{feels}</p>}
       {best && <p className="proof"><Proof {...best} /></p>}
       {!best && similarLine && <p className="proof">Similar work: <q>{similarLine}</q></p>}
 

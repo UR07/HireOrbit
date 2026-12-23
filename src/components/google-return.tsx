@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AccountError, confirmGoogle } from "@/lib/accounts/client";
 import { takeReply, type SignInPage } from "@/lib/accounts/google";
+import { BLUE, CORAL, Light } from "./light";
 
 /** Google sends people here. It finishes the sign in and opens the page they started from. */
 export function GoogleReturn() {
@@ -27,7 +28,15 @@ export function GoogleReturn() {
     );
   }, [router]);
 
-  if (!failed) return <main className="form-page" aria-busy="true"><h1>Signing you in</h1></main>;
+  if (!failed) {
+    return (
+      <main className="stage lost" aria-busy="true">
+        <Light {...CORAL} />
+        <Light {...BLUE} />
+        <h1>Signing you in</h1>
+      </main>
+    );
+  }
   return (
     <main className="form-page">
       <h1>You are not signed in</h1>

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { accountClient, AccountError, callAccount } from "@/lib/accounts/client";
 import type { RecruiterDetails } from "@/lib/accounts/recruiter-checks";
 import { rememberedSide, rememberSide, sideOf, type Side } from "@/lib/accounts/side";
+import { keepAura } from "@/lib/aura";
 import type { ContactMethod } from "@/lib/matching/types";
 
 export type JobPost = { id: string; title: string; text: string };
@@ -74,7 +75,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const next = session?.user.id;
       if (next && next === person.current) return;
       // Signing out opens both sides again.
-      if (person.current) rememberSide(undefined);
+      if (person.current) {
+        rememberSide(undefined);
+        keepAura(undefined);
+      }
       person.current = next;
       setSignedInOn(rememberedSide());
       setAccount(undefined);

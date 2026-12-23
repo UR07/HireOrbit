@@ -1,3 +1,4 @@
+import { readAura, type Aura } from "@/lib/aura";
 import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
 import { withoutContact } from "@/lib/matching/without-contact";
 import { linkedinProfile } from "./linkedin";
@@ -16,6 +17,7 @@ export type CandidateDetails = {
   /** Which contact details approved recruiters may see. */
   shares: Record<ContactMethod, boolean>;
   agreed: boolean;
+  aura: Aura;
 };
 
 export type CandidateProblems = Partial<Record<keyof CandidateDetails, string>>;
@@ -35,6 +37,7 @@ export function detailsFrom(resume: Candidate): CandidateDetails {
     willingToRelocate: resume.willingToRelocate ?? false,
     shares: { linkedin: false, email: true, phone: false, whatsapp: false },
     agreed: false,
+    aura: { words: [] },
   };
 }
 
@@ -73,6 +76,7 @@ export function buildProfile(resume: Candidate, details: CandidateDetails): Cand
     willingToRelocate: details.willingToRelocate,
     noticeDays: amount(details.noticeDays),
     expectedSalaryLpa: amount(details.expectedSalaryLpa),
+    aura: details.aura,
     contact: {
       ...(shares.linkedin && { linkedin: linkedinProfile(details.linkedin) }),
       ...(shares.email && { email: details.email.trim() }),
@@ -85,8 +89,8 @@ export function buildProfile(resume: Candidate, details: CandidateDetails): Cand
 export const CONTACT_METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
 
 /** The part of a profile that is stored for matching. Name and contact details have their own columns. */
-export function toStored({ yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays }: Candidate) {
-  return { yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays };
+export function toStored({ yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, aura }: Candidate) {
+  return { yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, aura };
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -114,6 +118,7 @@ export function fromStored(row: { id: string; name: string; shares?: string[]; p
     certificates: texts(profile.certificates),
     expectedSalaryLpa: number(profile.expectedSalaryLpa),
     noticeDays: number(profile.noticeDays),
+    aura: readAura(profile.aura),
     contact: {},
     shares: CONTACT_METHODS.filter((method) => row.shares?.includes(method)),
   };
