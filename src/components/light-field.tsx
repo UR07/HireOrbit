@@ -4,8 +4,12 @@ import { useId, useRef, type CSSProperties, type KeyboardEvent, type PointerEven
 import { coloursOf, describeLight, placeLight, WORD_COUNT, WORDS, type Light as Place } from "@/lib/aura";
 
 const CORNERS: [string, Place][] = [["calm crowd", { x: 0, y: 0 }], ["busy crowd", { x: 1, y: 0 }], ["calm alone", { x: 0, y: 1 }], ["busy alone", { x: 1, y: 1 }]];
+/** The long ones take two lines, so a whole one fits in the glass. */
+const PLACES = ["Full of\npeople", "Calm", "Rush", "Heads\ndown"];
 const STEP = 0.06;
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
+
+const Places = () => PLACES.map((place) => <span key={place}>{place}</span>);
 
 /** A place to stand between calm and rush, and between people and quiet. Drag it, tap it, or use the arrow keys. */
 export function LightField({ light, onChange }: { light: Place; onChange: (light: Place) => void }) {
@@ -42,13 +46,13 @@ export function LightField({ light, onChange }: { light: Place; onChange: (light
       onPointerUp={() => { dragging.current = false; }}
       onPointerCancel={() => { dragging.current = false; }}
     >
-      {CORNERS.map(([name, place]) => <i key={name} aria-hidden="true" className="wash" style={{ "--ring": coloursOf(place).ring, "--x": place.x, "--y": place.y } as CSSProperties} />)}
-      <i aria-hidden="true" className="wash wash-mine" style={{ "--ring": coloursOf(light).ring } as CSSProperties} />
-      <span>Full of people</span>
-      <span>Calm</span>
-      <span>Rush</span>
-      <span>Heads down</span>
-      <b aria-hidden="true" />
+      <div aria-hidden="true" className="washes">
+        {CORNERS.map(([name, place]) => <i key={name} className="wash" style={{ "--ring": coloursOf(place).ring, "--x": place.x, "--y": place.y } as CSSProperties} />)}
+        <i className="wash wash-mine" style={{ "--ring": coloursOf(light).ring } as CSSProperties} />
+      </div>
+      {/* The words leave a round gap under the glass, and the glass draws them again, slightly larger. */}
+      <div aria-hidden="true" className="places places-around"><Places /></div>
+      <div aria-hidden="true" className="glass-field"><div className="glass"><div className="places"><Places /></div></div></div>
       <span id={id} hidden>Up is full of people, down is heads down. Left is calm, right is a rush. Use the arrow keys.</span>
     </div>
   );
