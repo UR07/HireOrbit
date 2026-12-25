@@ -1,2 +1,74 @@
-# candidate-matching-app
-Recruiters enter a job description and get a ranked, explained shortlist of matching candidates
+# HireOrbit
+
+One app with two sides. Recruiters verify their company, post a job and get a ranked shortlist with the resume line behind every match. Candidates add a resume and choose how recruiters may reach them.
+
+## What works now
+
+* Starts from a list of tech and non tech roles or a pasted job description, and lets the recruiter correct what it understood.
+* Reads PDF, DOCX and TXT resumes inside the browser. Files are not uploaded or stored.
+* Ranks experienced people and freshers in separate lists with separate scorecards.
+* Explains each score and quotes the resume.
+* Opens with a choice of Recruiter or Candidate.
+* Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. A reviewer approves each company at `/review`. Before that, the recruiter sees only sample people.
+* Refuses job posts that ask candidates for money.
+* Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
+* Lets a candidate say how they like to work, as a coloured light and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
+* Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
+
+All sample people, companies and contact details are invented.
+
+## Run it
+
+Needs Node.js 22 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Without a database the demo with sample people still works. For sign in, copy `.env.example` to `.env.local` and fill in the Supabase address and publishable key.
+
+Check a change with `npm run typecheck`, `npm test` and `npm run build`.
+
+## How the score works
+
+| Signal | Experienced | Fresher |
+| :-- | :-- | :-- |
+| Skills, with more credit when shown in real work | 40 | 35 |
+| Relevant experience | 25 | not used |
+| Similar work, projects or internships | 20 | 30 |
+| Skill test | not used | 20 |
+| Location, salary and joining | 15 | 10 |
+| Course or certificate | not used | 5 |
+
+Name, contact details, employer and college are removed before scoring. When a resume does not mention something practical, or there is no test result, it gets half credit. A limit removes people only when the recruiter marks it as firm. The one exception is that freshers are left out of jobs asking for two or more years.
+
+## Accounts and access
+
+Browsers cannot read any table. `supabase/migrations` holds the functions that decide who may do what, and `tests/access.test.ts` runs them against an in memory Postgres. An approved recruiter with a posted job can list people, and opens contact details one person at a time, up to 30 new people a day.
+
+To add a reviewer, run this in the Supabase SQL editor with their email in lower case:
+
+```
+insert into private.admins (email) values ('reviewer@example.com');
+```
+
+## Known limits
+
+* Matching uses a fixed list of about 100 skills and their related skills in `src/lib/matching/skills.ts`. It does not use an AI model yet, so unusual wording can be missed.
+* The weights are a starting proposal. The tests use invented people, so they check the logic and do not prove accuracy in real hiring.
+* Unusual resume layouts, such as two columns, may be read in the wrong order. Scanned images are rejected.
+* The Google button for candidates and reviewers, and the LinkedIn button for recruiters and candidates, appear once each is switched on in Supabase.
+* LinkedIn shares a name, photo and email but not the employer. A recruiter who signs in with it types a work email that is not confirmed, so the reviewer has to compare the profile with the company.
+* Sign in emails only reach members of the Supabase organisation until an email sender is connected in Supabase.
+* Approved recruiters receive the 300 most recently updated profiles, and the ranking runs in their browser. Move it to the server before the candidate list grows past that.
+* The GSTIN and CIN checks catch invented numbers only. The reviewer must confirm the company in the official records.
+
+## Where things are
+
+* `src/lib/matching` reads jobs and ranks people
+* `src/lib/resume` reads resume files
+* `src/lib/accounts` checks recruiters, builds candidate profiles and makes contact links
+* `src/lib/aura.ts` holds the lights: what a place means, its colours and how it is saved
+* `src/components` holds the screens
+* `tests` covers parsing, ranking, fairness, account checks, contact links and database access
