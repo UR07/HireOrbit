@@ -13,6 +13,7 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Refuses job posts that ask candidates for money.
 * Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
 * Lets a candidate say how they like to work, as a coloured light and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
+* Emails a candidate when a company opens their contact details, and a recruiter when a reviewer decides. Candidates can turn theirs off.
 * Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
 
 All sample people, companies and contact details are invented.
@@ -52,6 +53,12 @@ To add a reviewer, run this in the Supabase SQL editor with their email in lower
 ```
 insert into private.admins (email) values ('reviewer@example.com');
 ```
+
+## Email alerts
+
+Database triggers send the emails through [Resend](https://resend.com) from `alerts@hireorbit.space`. They need the domain verified in Resend, and an API key with sending access saved in Supabase Vault under the name `resend_api_key`. Without the key nothing is sent and the rest works as before.
+
+At most 70 alerts go out in 24 hours, because Resend's free plan stops at 100 emails a day and sign in codes need some. An alert over the limit is skipped, and the candidate still sees the company on their page. `private.emails` lists what was handed to Resend, and `net._http_response` holds the recent answers.
 
 ## Known limits
 

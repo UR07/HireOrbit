@@ -12,7 +12,7 @@ export default function Page() {
       <main className="form-page policy">
         <h1>Privacy policy</h1>
         <p className="lead">HireOrbit introduces candidates to recruiters. This page says what we keep, who sees it and how to remove it.</p>
-        <p className="hint">Last updated 23 December 2026. HireOrbit is new and still being tested.</p>
+        <p className="hint">Last updated 29 December 2026. HireOrbit is new and still being tested.</p>
 
         <h2>Signing in</h2>
         <p>You sign in with an email code, Google or LinkedIn. From Google we receive your name, email address and profile picture, and for a company account its domain. We use them only to sign you in and to check that a recruiter works for the company they name. From LinkedIn we receive your name, email address and profile picture, and our reviewers use the name and picture to check recruiters. We cannot read your Gmail, contacts, files or LinkedIn messages.</p>
@@ -23,14 +23,14 @@ export default function Page() {
           <li>We keep the profile you check and save: name, email, phone and LinkedIn if you add them, location, experience, projects, skills, education, notice period and expected salary.</li>
           <li>If you choose a light and three words for how you like to work, we keep them with your profile and approved recruiters see them. They are never part of a score. Before you sign in, they stay in your browser.</li>
           <li>Approved recruiters who have posted a job can see your name and work profile. They can open only the contact details you chose to share.</li>
-          <li>We record which recruiter opened your contact details, for which job and when, and show that to you.</li>
+          <li>We record which recruiter opened your contact details, for which job and when, and show that to you. We also email you when it happens. You can turn these emails off on the Candidate page.</li>
           <li>If you report a recruiter, our reviewers see your reason and note.</li>
         </ul>
 
         <h2>If you are a recruiter</h2>
         <ul>
           <li>We keep your name, job title, work email, LinkedIn profile link, company, website, the company proof you give and the jobs you post.</li>
-          <li>Our reviewers use these to decide whether to approve you.</li>
+          <li>Our reviewers use these to decide whether to approve you. We email you their decision.</li>
           <li>Candidates whose contact details you open can see your name, company, website and the job title.</li>
           <li>Resumes you add for matching are read in your browser and are not saved by HireOrbit.</li>
         </ul>
@@ -43,7 +43,7 @@ export default function Page() {
         </ul>
 
         <h2>Who else handles the data</h2>
-        <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Both keep technical records, such as IP addresses, to run and protect their services. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in, and remembers whether you came as a recruiter or a candidate, until you sign out.</p>
+        <p>Supabase stores accounts and profiles in Mumbai, India, and handles sign in. Vercel hosts the website. Resend delivers our emails, so it receives your email address and the text of each email. Supabase and Vercel keep technical records, such as IP addresses, to run and protect their services, and Resend keeps a record of the emails it sends. We do not sell your data, show advertising or use tracking cookies. Your browser keeps you signed in, and remembers whether you came as a recruiter or a candidate, until you sign out.</p>
 
         <h2>Changing or deleting your data</h2>
         <p>Candidates can replace, pause or delete their profile at any time from the Candidate page. Deleting removes the profile, the login and the record of who opened it. A report you made about a recruiter stays, without your profile attached, because it helps protect others.</p>
