@@ -17,7 +17,7 @@ export type Account = {
   linkedin: boolean;
   linkedinName: string | null;
   recruiter: (RecruiterDetails & { status: RecruiterStatus; note: string | null }) | null;
-  candidate: { name: string; email: string; phone: string | null; linkedin: string | null; shares: ContactMethod[]; profile: unknown; paused: boolean } | null;
+  candidate: { name: string; email: string; phone: string | null; linkedin: string | null; shares: ContactMethod[]; profile: unknown; paused: boolean; emailAlerts?: boolean } | null;
   jobs: JobPost[];
 };
 

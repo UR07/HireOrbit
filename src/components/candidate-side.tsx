@@ -40,7 +40,7 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
     // Load once when the profile opens.
   }, []);
 
-  const { name, paused, shares } = candidate;
+  const { name, paused, shares, emailAlerts } = candidate;
   const { yearsExperience, location, aura = { words: [] } } = fromStored({ id: "me", name, profile: candidate.profile });
   const shared: Record<ContactMethod, [string, string | null]> = {
     linkedin: ["LinkedIn", candidate.linkedin],
@@ -93,6 +93,13 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
         <ul className="opens">
           {opens?.map((open) => <OpenedBy key={open.id} open={open} onReported={loadOpens} />)}
         </ul>
+        {emailAlerts !== undefined && (
+          <div className="form-actions spaced">
+            <button type="button" className="ai-button" aria-pressed={emailAlerts} disabled={busy} onClick={() => run(async () => { await callAccount("set_email_alerts", { wanted: !emailAlerts }); await refresh(); })}>
+              Email me when this happens <span className="ai-state" aria-hidden="true">{emailAlerts ? "On" : "Off"}</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {problem && <p className="field-problem" role="alert">{problem}</p>}

@@ -13,11 +13,18 @@ export async function openDatabase() {
     create table auth.identities (user_id uuid references auth.users (id) on delete cascade, provider text, identity_data jsonb);
     create function auth.jwt() returns jsonb language sql stable as $$ select jsonb_build_object('amr', jsonb_build_array(jsonb_build_object('method', current_setting('request.method', true)))) $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+    create schema vault;
+    create table vault.decrypted_secrets (name text, decrypted_secret text);
+    create schema net;
+    create table net.sent (id bigint generated always as identity, url text, headers jsonb, body jsonb);
+    create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000) returns bigint
+      language sql as $$ insert into net.sent (url, headers, body) values (url, headers, body) returning id $$;
     grant usage on schema auth, public to anon, authenticated;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant execute on functions to anon, authenticated;
   `);
-  for (const file of readdirSync(MIGRATIONS).sort()) await db.exec(readFileSync(new URL(file, MIGRATIONS), "utf8"));
+  // This Postgres has no pg_net, so net.http_post above writes down each request instead of sending it.
+  for (const file of readdirSync(MIGRATIONS).sort()) await db.exec(readFileSync(new URL(file, MIGRATIONS), "utf8").replace("create extension if not exists pg_net;", ""));
   let method = "otp";
 
   async function as<T>(role: "anon" | "authenticated", uid: string, work: (query: PGlite["query"]) => Promise<T>): Promise<T> {
