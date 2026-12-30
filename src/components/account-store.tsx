@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { accountClient, AccountError, callAccount } from "@/lib/accounts/client";
 import type { RecruiterDetails } from "@/lib/accounts/recruiter-checks";
 import { rememberedSide, rememberSide, sideOf, type Side } from "@/lib/accounts/side";
+import { keepWantedJob } from "@/lib/accounts/wanted-job";
 import { keepAura } from "@/lib/aura";
 import type { ContactMethod } from "@/lib/matching/types";
 
@@ -78,6 +79,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (person.current) {
         rememberSide(undefined);
         keepAura(undefined);
+        keepWantedJob(undefined);
       }
       person.current = next;
       setSignedInOn(rememberedSide());

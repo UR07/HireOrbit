@@ -8,7 +8,7 @@ import { GmailMark, LinkedInMark, PhoneMark, WhatsAppMark } from "./marks";
 import type { Candidate, ContactMethod, MatchResult, SkillMatch } from "@/lib/matching/types";
 
 type OpenContact = (candidateId: string) => Promise<Candidate["contact"]>;
-type Props = { result: MatchResult; rank: number; jobTitle: string; openContact?: OpenContact };
+type Props = { result: MatchResult; rank: number; jobTitle: string; openContact?: OpenContact; /** They answered this job themselves. */ interested?: boolean };
 
 /** A line from the profile, with every skill it proves marked. */
 function Proof({ line, ids }: { line: string; ids: string[] }) {
@@ -105,7 +105,7 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
 
 const SHOWN_SKILLS = 6;
 
-export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
+export function MatchCard({ result, rank, jobTitle, openContact, interested }: Props) {
   const { candidate, parts, score, skills, similarLine } = result;
   const name = (id: string) => getSkill(id).name;
   const has = skills.filter(({ status }) => status === "shown" || status === "listed");
@@ -131,6 +131,7 @@ export function MatchCard({ result, rank, jobTitle, openContact }: Props) {
         <div className="who">
           <h3><span className="rank" aria-label={`Rank ${rank}`}>{rank}</span> {candidate.name}</h3>
           <p>{[latest?.title ?? candidate.courses[0]?.name, latest?.company].filter(Boolean).join(", ")}</p>
+          {interested && <p className="interested">Interested in this job</p>}
           <p className="facts">{facts.join(" · ")}</p>
         </div>
         <p className="score"><Overlap score={score} light={candidate.aura?.light} /><span><strong>{score}</strong> of 100</span></p>

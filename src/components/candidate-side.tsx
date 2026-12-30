@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { coloursOf, type Aura } from "@/lib/aura";
 import { fromStored } from "@/lib/accounts/candidate-profile";
+import { wantedJob } from "@/lib/accounts/wanted-job";
 import { accountClient, callAccount } from "@/lib/accounts/client";
 import type { ContactMethod } from "@/lib/matching/types";
 import { useAccounts, useAction, type Account } from "./account-store";
@@ -11,6 +12,7 @@ import { CandidateSignup } from "./candidate-signup";
 import { CandidateStart } from "./candidate-start";
 import { BLUE, Light } from "./light";
 import { BinMark, FileMark, PauseMark, PlayMark } from "./marks";
+import { MyInterests } from "./my-interests";
 import { SideLock } from "./side-lock";
 import { AccountProblem } from "./sign-in";
 
@@ -33,6 +35,8 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
   const [opens, setOpens] = useState<Opened[]>();
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
+  /** Someone who signed up to answer a job sees that question first. */
+  const [cameForJob] = useState(() => wantedJob() !== undefined);
   const loadOpens = async () => setOpens(await callAccount<Opened[]>("my_contact_opens"));
 
   useEffect(() => {
@@ -59,6 +63,7 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
 
   return (
     <main className="form-page">
+      {cameForJob && <MyInterests paused={paused} />}
       <section className={`meeting ${met ? "meeting-two" : ""} ${paused ? "meeting-off" : ""}`}>
         <Light ring={ring} core={core} />
         {met && <Light {...BLUE} />}
@@ -71,9 +76,11 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
       ) : (
         <>
           <h1>{paused ? "Your profile is paused" : `${firstName}, recruiters can now find you`}</h1>
-          <p className="lead">{paused ? "Recruiters cannot see you until you turn it back on." : "You appear when a job fits your skills and experience."}</p>
+          <p className="lead">{paused ? "Recruiters cannot see you until you turn it back on." : "You appear when a job fits your skills and experience. You can also answer open jobs yourself."}</p>
         </>
       )}
+      {!cameForJob && <MyInterests paused={paused} />}
+
       <section className="shared">
         <h2>What approved recruiters see</h2>
         <dl>

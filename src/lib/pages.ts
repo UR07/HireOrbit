@@ -1,5 +1,6 @@
 /** The information pages linked from the header and the footer. */
 export const PAGES = [
+  { href: "/jobs", name: "Jobs" },
   { href: "/how-it-works", name: "How it works" },
   { href: "/faq", name: "FAQ" },
   { href: "/support", name: "Support" },

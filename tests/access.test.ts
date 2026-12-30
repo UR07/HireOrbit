@@ -35,16 +35,16 @@ async function joined(details = {}) {
 }
 
 describe("direct access", () => {
-  it.each(["recruiters", "candidates", "jobs", "contact_opens", "reports"])("hides the %s table from browsers", async (table) => {
+  it.each(["recruiters", "candidates", "jobs", "contact_opens", "reports", "interests"])("hides the %s table from browsers", async (table) => {
     await joined();
     for (const role of ["anon", "authenticated"] as const) {
       await expect(database.as(role, asha, (query) => query(`select * from public.${table}`))).rejects.toThrow(/permission denied/);
     }
   });
 
-  it("gives visitors who are not signed in no functions at all", async () => {
-    const { rows } = await database.db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')");
-    expect(rows).toEqual([]);
+  it("gives visitors who are not signed in only the two functions for public jobs", async () => {
+    const { rows } = await database.db.query("select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') order by p.proname");
+    expect(rows).toEqual([{ proname: "open_job" }, { proname: "open_jobs" }]);
   });
 
   it("keeps the reviewer list out of reach", async () => {
@@ -155,7 +155,7 @@ describe("seeing candidates", () => {
   it("lists people without their contact details", async () => {
     const job = await approvedWithJob();
     const id = await joined();
-    expect(await call(leela, "list_candidates", { job })).toEqual([{ id, name: "Asha Varma", shares: ["email"], profile }]);
+    expect(await call(leela, "list_candidates", { job })).toEqual([{ id, name: "Asha Varma", interestedIn: [], shares: ["email"], profile }]);
   });
 
   it("opens only what the candidate shares, and tells them who looked", async () => {

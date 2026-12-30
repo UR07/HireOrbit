@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useMemo, useRef, useState } from "react";
 import { SAMPLE_CANDIDATES } from "@/data/sample-candidates";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
@@ -53,10 +54,12 @@ type Props = {
   people: Candidate[];
   onPost: (title: string, text: string) => Promise<void>;
   onClose: (id: string) => Promise<void>;
+  /** The jobs have a public page. False in the demo, and until the company is approved. */
+  live?: boolean;
   onOpenContact?: (candidateId: string, jobId: string) => Promise<Partial<Record<ContactMethod, string>>>;
 };
 
-export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact }: Props) {
+export function Workspace({ jobs, people: joined, onPost, onClose, live = false, onOpenContact }: Props) {
   const [title, setTitle] = useState((jobs[0] ?? firstJob).title);
   const [text, setText] = useState((jobs[0] ?? firstJob).text);
   /** The job that the matches on the right belong to. */
@@ -72,13 +75,20 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
   const [reading, setReading] = useState(false);
   const [includeSamples, setIncludeSamples] = useState(true);
   const [chosenTrack, setChosenTrack] = useState<Track>("experienced");
+  const [onlyInterested, setOnlyInterested] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [useAi, setUseAi] = useState(startWithAi);
   const { busy, problem: jobProblem, run } = useAction();
   const nextId = useRef(1);
   const peopleSection = useRef<HTMLElement>(null);
 
-  const people = useMemo(() => [...joined, ...uploads, ...(includeSamples ? SAMPLE_CANDIDATES : [])], [joined, uploads, includeSamples]);
+  const isPosted = (one: { title: string; text: string }) => jobs.find((post) => post.text === one.text && post.title === one.title);
+  const posted = isPosted(read);
+  const postedId = posted?.id;
+  const interested = useMemo(() => joined.filter(({ interestedIn }) => postedId && interestedIn?.includes(postedId)), [joined, postedId]);
+  const onlyThem = onlyInterested && interested.length > 0;
+
+  const people = useMemo(() => onlyThem ? interested : [...joined, ...uploads, ...(includeSamples ? SAMPLE_CANDIDATES : [])], [onlyThem, interested, joined, uploads, includeSamples]);
   const meaning = useMeaning(`${job.title}\n${job.description}`, people, useAi);
   const shortlist = useMemo(() => rankCandidates(job, people, meaning.read), [job, people, meaning.read]);
 
@@ -89,9 +99,6 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
   const strong = results.filter(({ score }) => score >= WEAK_SCORE).length;
   const shown = showAll ? results : results.slice(0, FIRST_SHOWN);
   const hidden = results.length - FIRST_SHOWN;
-
-  const isPosted = (one: { title: string; text: string }) => jobs.find((post) => post.text === one.text && post.title === one.title);
-  const posted = isPosted(read);
 
   const contactJob = posted ?? jobs[0];
   const openContact = onOpenContact && contactJob && ((candidateId: string) => onOpenContact(candidateId, contactJob.id));
@@ -177,6 +184,7 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
             Post job
           </button>
         </div>
+        <p className="hint">A posted job gets a public page once your company is approved, for up to 60 days. Phone numbers and emails in it are hidden.</p>
         {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
         {feeRequest && (
           <p className="field-problem" role="alert">This post mentions “{feeRequest}”. Jobs that ask candidates for money cannot be posted. Remove it, or say clearly that you never ask for one.</p>
@@ -201,14 +209,21 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
         <div className="pool">
           <div>
             <h2>{job.title || "Untitled job"}</h2>
-            <p>{posted ? "Posted" : "Not posted yet"}, {people.length} people compared</p>
+            <p>{posted ? "Posted" : "Not posted yet"}, {people.length} {people.length === 1 ? "person" : "people"} compared{interested.length > 0 && `, ${interested.length} interested in this job`}</p>
+            {live && posted && <p><Link href={`/jobs/${posted.id}`} target="_blank">See the public page</Link></p>}
           </div>
           <div className="pool-actions">
             <button type="button" className="ai-button" aria-pressed={useAi && meaning.status !== "failed"} disabled={meaning.status === "failed"} onClick={() => setUseAi(!useAi)}>
               <SparkMark /> AI match <span className="ai-state" aria-hidden="true">{aiState(meaning)}</span>
             </button>
+            {interested.length > 0 && (
+              <label className="check">
+                <input type="checkbox" checked={onlyThem} onChange={(event) => setOnlyInterested(event.target.checked)} />
+                Only interested people
+              </label>
+            )}
             <label className="check">
-              <input type="checkbox" checked={includeSamples} onChange={(event) => setIncludeSamples(event.target.checked)} />
+              <input type="checkbox" checked={includeSamples && !onlyThem} disabled={onlyThem} onChange={(event) => setIncludeSamples(event.target.checked)} />
               Include sample people
             </label>
             <label className="upload">
@@ -262,7 +277,7 @@ export function Workspace({ jobs, people: joined, onPost, onClose, onOpenContact
               {shown.map((result, index) => (
                 <Fragment key={result.candidate.id}>
                   {index > 0 && index === strong && <li className="weaker">Weaker matches</li>}
-                  <MatchCard result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} />
+                  <MatchCard result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} interested={interested.includes(result.candidate)} />
                 </Fragment>
               ))}
             </ol>
