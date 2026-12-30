@@ -13,7 +13,8 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Refuses job posts that ask candidates for money.
 * Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
 * Lets a candidate say how they like to work, as a coloured light and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
-* Emails a candidate when a company opens their contact details, and a recruiter when a reviewer decides. Candidates can turn theirs off.
+* Gives every open job of an approved company a public page at `/jobs`. A candidate presses "I am interested", and the recruiter sees it beside their profile.
+* Emails a candidate when a company opens their contact details, and a recruiter when a reviewer decides or, once a day, when someone is interested in a job. Candidates can turn theirs off.
 * Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
 
 All sample people, companies and contact details are invented.
@@ -53,6 +54,12 @@ To add a reviewer, run this in the Supabase SQL editor with their email in lower
 ```
 insert into private.admins (email) values ('reviewer@example.com');
 ```
+
+## Public jobs
+
+`/jobs` and `/jobs/[id]` are drawn on the server from `open_jobs` and `open_job`, the only two database functions that work without signing in. A job is public while it is open, its company is approved and it is less than 60 days old. Phone numbers and emails in the text are hidden, and a job that asks for money is left out.
+
+These are the only pages search engines may list. `sitemap.xml` names them, and each job with a clear city carries the data Google's job search reads.
 
 ## Email alerts
 

@@ -55,6 +55,8 @@ export type Candidate = {
   contact: Partial<Record<ContactMethod, string>>;
   /** For people who joined: what they share. The details load when a recruiter opens them. */
   shares?: ContactMethod[];
+  /** The recruiter's own jobs this person said they are interested in. Never part of the score. */
+  interestedIn?: string[];
   fileName?: string;
   /** How they like to work. Shown to recruiters and never scored. */
   aura?: Aura;

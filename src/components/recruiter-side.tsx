@@ -84,6 +84,7 @@ function Live({ account, recruiter }: { account: Account; recruiter: NonNullable
       <Workspace
         jobs={account.jobs}
         people={people}
+        live={approved}
         onPost={async (title, body) => { await callAccount("post_job", { title, body }); await refresh(); }}
         onClose={async (job) => { await callAccount("close_job", { job }); await refresh(); }}
         onOpenContact={(candidate, job) => callAccount<Partial<Record<ContactMethod, string>>>("open_contact", { candidate, job })}

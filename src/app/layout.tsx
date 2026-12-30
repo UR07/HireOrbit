@@ -10,6 +10,7 @@ import "./globals.css";
 const font = Gantari({ subsets: ["latin"], variable: "--font" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://hireorbit.space"),
   title: "HireOrbit",
   description: "Verified recruiters post a job and reach the people who fit it.",
   robots: { index: false, follow: false },

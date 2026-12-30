@@ -100,7 +100,7 @@ const record = (value: unknown): Record<string, unknown> => (value !== null && t
 const number = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined);
 
 /** Another person wrote this profile, so every part is checked before it reaches the ranking. */
-export function fromStored(row: { id: string; name: string; shares?: string[]; profile: unknown }): Candidate {
+export function fromStored(row: { id: string; name: string; shares?: string[]; interestedIn?: string[]; profile: unknown }): Candidate {
   const profile = record(row.profile);
   return {
     id: row.id,
@@ -120,6 +120,7 @@ export function fromStored(row: { id: string; name: string; shares?: string[]; p
     noticeDays: number(profile.noticeDays),
     aura: readAura(profile.aura),
     contact: {},
+    interestedIn: texts(row.interestedIn),
     shares: CONTACT_METHODS.filter((method) => row.shares?.includes(method)),
   };
 }

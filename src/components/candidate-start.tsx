@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { coloursOf, describeLight, FIRST_LIGHT, keepAura, savedAura, WORD_COUNT, type Aura } from "@/lib/aura";
+import { wantedJob } from "@/lib/accounts/wanted-job";
 import { Backlight } from "./light";
 import { LightField, WordPicker } from "./light-field";
 import { SignIn } from "./sign-in";
@@ -32,6 +33,7 @@ function useStep() {
 export function CandidateStart() {
   const [step, go] = useStep();
   const [{ light = FIRST_LIGHT, words }, setAura] = useState<Aura>(savedAura);
+  const [wanted] = useState(wantedJob);
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -78,7 +80,8 @@ export function CandidateStart() {
     <main className="stage stage-tinted" style={{ "--tint": coloursOf(light).wash } as CSSProperties}>
       <div className="step step-facts">
         <Backlight light={light} />
-        <h1 ref={title} tabIndex={-1}>{known ? "Welcome back." : "Now the plain facts."}</h1>
+        <h1 ref={title} tabIndex={-1}>{known ? "Welcome back." : wanted ? "Answer with your profile." : "Now the plain facts."}</h1>
+        {wanted && <p className="lead">For <strong>{wanted.title}</strong> at {wanted.company}.</p>}
         <p className="lead">{known ? "Sign in to open your profile." : "Sign in, then add your resume. It fills in your work, study and skills, and you check every line before anyone sees it."}</p>
         <SignIn returnTo="/candidate" label="Your email" hint="We send a code to confirm it is yours. Gmail is fine." providers={["linkedin_oidc", "google"]} />
         <p className="step-says">Every recruiter is checked by a person, and you see which company opens your details.</p>
