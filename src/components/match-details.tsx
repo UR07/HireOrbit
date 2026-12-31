@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { callLink, gmailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
 import { getSkill, locateSkill } from "@/lib/matching/skills";
-import { inTime, sayGap, sayStart } from "@/lib/start-date";
+import { inTime, sayDate, sayEarly, sayGap, sayStart } from "@/lib/start-date";
 import { describeFor } from "@/lib/work-style";
 import { useAction } from "./account-store";
 import { GmailMark, LinkedInMark, PhoneMark, WhatsAppMark } from "./marks";
@@ -126,7 +126,9 @@ export function shortFit(result: MatchResult): string {
 /** Everything about one person: when they can start, what is met, how to reach them, and why this score. */
 export function MatchDetails({ result, jobTitle, today, needed, openContact, opened, interested }: Props) {
   const { candidate, parts, score, skills, similarLine } = result;
-  const { noticeDays: notice } = candidate;
+  const { noticeDays: notice, lastDay } = candidate;
+  const fits = inTime(candidate, needed);
+  const early = sayEarly(today, candidate);
   const name = (id: string) => getSkill(id).name;
   const firstName = candidate.name.split(" ")[0];
   const must = mustsOf(result);
@@ -144,11 +146,15 @@ export function MatchDetails({ result, jobTitle, today, needed, openContact, ope
 
   return (
     <article className="person" aria-label={candidate.name}>
-      <div className="when" data-fits={inTime(notice, needed)}>
+      <div className="when" data-fits={fits}>
         {notice === undefined ? (
           <><p>Can start</p><p className="when-date">Not said</p><p>Ask {firstName} before you plan a date</p></>
         ) : (
-          <><p>Can start</p><p className="when-date">{sayStart(today, notice)}</p><p>{sayGap(notice, needed)}</p></>
+          <>
+            <p>Can start</p><p className="when-date">{sayStart(today, notice)}</p><p>{sayGap(notice, needed)}</p>
+            {early && <p className="when-early">Or {early}.{fits === "maybe" && " That is in time."}</p>}
+            {lastDay && notice > 0 && <p className="when-early">Already resigned. Last working day {sayDate(today, lastDay)}.</p>}
+          </>
         )}
       </div>
       <div className="person-body">

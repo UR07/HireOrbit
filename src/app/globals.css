@@ -8,8 +8,9 @@
   --edge: #b9bbbe;
   --box: #85888d;
   --sheet: #ffffff;
-  /* Marigold means "in time". Grey means "later". */
+  /* Marigold means "in time". Grey means "later". Pale marigold means "in time if the notice gets shorter". */
   --gold: #f5bd3d;
+  --gold-pale: #fbe3ae;
   --gold-line: #a97a12;
   --late: #e1e3e5;
   --alert: #b3261e;
@@ -112,18 +113,27 @@ textarea { padding: 0.8rem; font-size: 1rem; line-height: 1.45; resize: vertical
 .row[data-fits="false"] .row-name { color: var(--quiet); }
 .bar { position: relative; container-type: inline-size; flex: 1; align-self: stretch; min-width: 0; }
 /* The notice they still serve, then the day they can start and every day after it. */
-.bar::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--from); height: 2px; margin-top: -1px; background: var(--edge); }
+.bar::before { content: ""; position: absolute; left: 0; top: 50%; width: var(--early); height: 2px; margin-top: -1px; background: var(--edge); }
 .bar > i { position: absolute; left: var(--from); right: 0; top: calc(50% - var(--tall) / 2); height: var(--tall); border-radius: 0.25rem; background: var(--late); }
 .bar[data-fits="true"] > i { background: var(--gold); }
+/* Striped: the days they win when the notice gets shorter. */
+.bar > b { --stripe: var(--late); position: absolute; left: var(--early); right: calc(100% - var(--from)); top: calc(50% - var(--tall) / 2); height: var(--tall); border-radius: 0.25rem 0 0 0.25rem; background: repeating-linear-gradient(135deg, var(--stripe) 0 0.2rem, var(--behind) 0 0.45rem); }
+.bar:is([data-fits="true"], [data-fits="maybe"]) > b { --stripe: var(--gold); }
+.bar > b + i { border-radius: 0 0.25rem 0.25rem 0; }
 /* The day the job needs someone. One piece in each row makes one line down the list. */
 .bar::after { content: ""; position: absolute; left: var(--at); top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
 .bar > span { --under: var(--late); position: absolute; z-index: 1; left: var(--from); top: calc(50% - 0.75rem); height: 1.5rem; margin: 0 0.4rem; padding: 0 0.35rem; background: var(--under); font-size: 0.9375rem; font-weight: 500; line-height: 1.5rem; white-space: nowrap; }
 .bar[data-fits="true"] > span { --under: var(--gold); }
+.bar[data-fits="maybe"] > span { --under: var(--gold-pale); left: min(var(--early), 100% - 17rem); border-radius: 0.2rem; }
+.bar em { font-style: normal; font-weight: 400; }
 .bar:not([data-fits]) > span { left: 0; margin-left: 0; padding-left: 0; background: var(--behind); color: var(--quiet); }
 .bar:not([data-fits])::before { width: 100%; background: repeating-linear-gradient(90deg, var(--edge) 0 0.35rem, transparent 0 0.7rem); }
 /* Someone who starts very late has no room for a date after the line, so it goes before it. */
 .bar[data-late="always"] > span { left: auto; right: calc(100% - var(--from)); background: var(--behind); }
-@container (max-width: 24rem) { .bar[data-late="narrow"] > span { left: auto; right: calc(100% - var(--from)); background: var(--behind); } }
+@container (max-width: 24rem) {
+  .bar[data-fits="maybe"] > span { left: min(var(--early), 100% - 10rem); }
+  .bar em { display: none; }
+  .bar[data-late="narrow"] > span { left: auto; right: calc(100% - var(--from)); background: var(--behind); } }
 
 /* Home */
 .welcome { overflow: clip; }
@@ -181,7 +191,15 @@ textarea { padding: 0.8rem; font-size: 1rem; line-height: 1.45; resize: vertical
 .pick-days button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .pick-other { display: flex; align-items: center; gap: 0.6rem; font-size: 1rem; }
 .pick-other span { flex: 1; }
+.pick-other label:first-child { flex: 1; }
+.pick-other input[type="date"] { width: 11rem !important; }
 .pick-other input:not([type="range"]) { flex: none; width: 4.2rem; min-height: 2.75rem; border-color: var(--ink); text-align: center; }
+.pick .kinds { margin: 0; }
+.pick .kinds button { min-height: 2.75rem; }
+.pick-sooner { display: grid; gap: 0.75rem; }
+.pick-sooner > p:first-child { font-weight: 600; }
+.pick-sooner .chips button { min-height: 2.75rem; padding-inline: 0.8rem; font-weight: 500; }
+.split-head .pick-sooner .chips button:not([aria-pressed="true"]), .profile-head .pick-sooner .chips button:not([aria-pressed="true"]) { border-color: var(--ink); background: none; }
 .form-page .pick { margin-top: -0.25rem; }
 .form-page .pick-date { margin: 0; font-size: clamp(2.2rem, 5vw, 3rem); }
 .form-page .pick-days button:hover:not([aria-pressed="true"]) { background: var(--soft); }
@@ -226,7 +244,9 @@ textarea { padding: 0.8rem; font-size: 1rem; line-height: 1.45; resize: vertical
 .people-head h1 { font-size: clamp(2rem, 3vw, 2.6rem); letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .people-head .lead { margin-top: 0.5rem; }
 .needed { flex: 1 1 17rem; max-width: 22rem; }
-.needed label { display: flex; justify-content: space-between; gap: 1rem; }
+.needed-day { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.needed-day input { flex: 0 1 11rem; }
+.needed > p { margin: 0; }
 .pool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: 1.25rem; }
 .hint { margin-top: 0.4rem; color: var(--quiet); font-size: 1rem; }
 .uploads { margin-top: 0.5rem; color: var(--quiet); }
@@ -257,6 +277,8 @@ summary { width: fit-content; min-height: 2.75rem; padding: 0.6rem 0; font-weigh
 /* One person */
 .when { padding: 1.75rem clamp(1.25rem, 2.6vw, 2rem) 1.5rem; background: var(--late); }
 .when[data-fits="true"] { background: var(--gold); }
+.when[data-fits="maybe"] { background: var(--gold-pale); }
+.when-early { margin-top: 0.4rem; font-weight: 500; }
 .when-date { margin: 0.1rem 0 0.4rem; font-size: 2.5rem; font-weight: 500; letter-spacing: -0.04em; line-height: 1.05; }
 .person-body { display: grid; gap: 1.1rem; padding: 1.5rem clamp(1.25rem, 2.6vw, 2rem) 2rem; }
 .person-body > * { min-width: 0; }
@@ -269,7 +291,7 @@ summary { width: fit-content; min-height: 2.75rem; padding: 0.6rem 0; font-weigh
 .needs li:last-child { border-bottom: 1px solid var(--line); }
 .needs li > :last-child { flex: none; color: var(--quiet); }
 .needs li[data-met="true"] > :last-child { color: var(--ink); font-weight: 600; }
-mark { padding: 0.05em 0.2em; border-radius: 0.2rem; background: #fbe3ae; color: inherit; }
+mark { padding: 0.05em 0.2em; border-radius: 0.2rem; background: var(--gold-pale); color: inherit; }
 .contact { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .contact :is(a, button) { flex: 1 1 8rem; }
 .person .contact > :first-child:is(a, button) { flex-basis: 100%; }
@@ -319,7 +341,7 @@ mark { padding: 0.05em 0.2em; border-radius: 0.2rem; background: #fbe3ae; color:
 /* The bar above the desk */
 .status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.7rem clamp(1.25rem, 3.4vw, 3rem); border-bottom: 1px solid var(--line); background: var(--soft); }
 .status p { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
-.status-review { background: #fbe3ae; }
+.status-review { background: var(--gold-pale); }
 .status .secondary { min-height: 2.75rem; }
 
 /* A candidate's own page */
@@ -340,7 +362,7 @@ mark { padding: 0.05em 0.2em; border-radius: 0.2rem; background: #fbe3ae; color:
 .opens { display: grid; gap: 1rem; margin-top: 0.75rem; }
 .opens li + li { padding-top: 1rem; border-top: 1px solid var(--line); }
 .opens form { gap: 0.75rem !important; margin-top: 0.75rem !important; }
-.wanted { margin: 0.9rem 0 1.25rem; padding: 1.1rem 1.25rem; border-radius: var(--round); background: #fbe3ae; }
+.wanted { margin: 0.9rem 0 1.25rem; padding: 1.1rem 1.25rem; border-radius: var(--round); background: var(--gold-pale); }
 .wanted .form-actions { margin-top: 0.75rem; }
 .spaced { margin-top: 1.25rem; }
 

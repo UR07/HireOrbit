@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { wantedJob } from "@/lib/accounts/wanted-job";
-import { keepNotice, readDays, savedNotice, sayDay } from "@/lib/start-date";
+import { checkStart, draftOf, keepStart, savedStart, sayDay, sayEarly, startFrom } from "@/lib/start-date";
 import { SignIn } from "./sign-in";
 import { StartPicker } from "./start-picker";
 import { useToday } from "./use-browser";
@@ -33,8 +33,9 @@ function useStep() {
 /** What a new candidate sees before signing in: the day they could start, then the sign in. */
 export function CandidateStart() {
   const [step, go] = useStep();
-  const [days, setDays] = useState(() => String(savedNotice() ?? 30));
-  const notice = readDays(days);
+  const [draft, setDraft] = useState(() => draftOf(savedStart() ?? { noticeDays: 30 }));
+  const start = startFrom(draft);
+  const unfinished = start.noticeDays === undefined || Object.keys(checkStart(draft)).length > 0;
   const [wanted] = useState(wantedJob);
   const today = useToday();
   const title = useRef<HTMLHeadingElement>(null);
@@ -51,13 +52,13 @@ export function CandidateStart() {
       <main className="split">
         <section className="split-head">
           <h1 ref={title} tabIndex={-1} className="pick-title">You could start on</h1>
-          <StartPicker value={days} onChange={setDays} />
+          <StartPicker value={draft} onChange={setDraft} />
         </section>
         <section className="split-body">
-          <WaitingJobs notice={notice} />
+          <WaitingJobs person={start} />
           <div className="split-foot">
             <p className="quiet">Recruiters see this date beside your name. You can change it any time.</p>
-            <button type="button" className="primary" disabled={notice === undefined} onClick={() => { keepNotice(notice); go("#facts"); }}>Save my date</button>
+            <button type="button" className="primary" disabled={unfinished} onClick={() => { keepStart(start); go("#facts"); }}>Save my date</button>
             <p className="center"><button type="button" className="text-button" onClick={() => go("#sign-in")}>I already have a profile</button></p>
           </div>
         </section>
@@ -66,14 +67,14 @@ export function CandidateStart() {
   }
 
   const known = step === "#sign-in";
-  const kept = savedNotice();
+  const kept = savedStart();
   return (
     <main className="split">
       <section className="split-head">
         <h1 ref={title} tabIndex={-1}>{known ? "Welcome back" : wanted ? "Answer with your profile" : "Now add your profile"}</h1>
         {wanted && <p className="lead">For <strong>{wanted.title}</strong> at {wanted.company}.</p>}
         <p className="lead">{known ? "Sign in to open your profile." : "Sign in, then add your resume. It fills in your work, study and skills, and you check every line before anyone sees it."}</p>
-        {!known && kept !== undefined && today && <p>Your date is kept: <strong>{kept === 0 ? "right away" : sayDay(today, kept)}</strong>.</p>}
+        {!known && kept && today && <p>Your date is kept: <strong>{kept.noticeDays ? sayDay(today, kept.noticeDays) : "right away"}</strong>{sayEarly(today, kept) && `, or ${sayEarly(today, kept)}`}.</p>}
       </section>
       <section className="split-body">
         <h2>{known ? "Sign in" : "Sign in to begin"}</h2>

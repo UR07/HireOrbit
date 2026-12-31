@@ -6,15 +6,16 @@ import { SAMPLE_CANDIDATES } from "@/data/sample-candidates";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
 import { useMeaning, type MeaningState } from "@/lib/ai/use-meaning";
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
-import { findTitle, parseJob } from "@/lib/matching/parse-job";
+import { findTitle, parseJob, readJoinBy, withJoinBy } from "@/lib/matching/parse-job";
 import { rankCandidates } from "@/lib/matching/rank";
-import type { Candidate, ContactMethod, JobRequirements, Track } from "@/lib/matching/types";
+import type { Candidate, ContactMethod, JobRequirements, MatchResult, Track } from "@/lib/matching/types";
 import type { RoleSuggestion } from "@/lib/roles";
-import { inTime, sayDay, sayHowMany, spanFor, USUAL_WAIT } from "@/lib/start-date";
+import { daysUntil, inTime, isoAfter, keepHireBy, savedHireBy, sayDate, sayDay, sayFull, sayHowMany, soonest, spanFor, USUAL_WAIT } from "@/lib/start-date";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAction, type JobPost } from "./account-store";
 import { SparkMark } from "./marks";
+import { HireBy } from "./hire-by";
 import { MatchDetails, shortFit } from "./match-details";
 import { RoleField } from "./role-field";
 import { Requirements } from "./requirements";
@@ -23,6 +24,7 @@ import { useToday, useWide, WIDE } from "./use-browser";
 
 const WEAK_SCORE = 40;
 const FIRST_SHOWN = 8;
+const LONGEST_JOB = 20000;
 const firstJob = { title: findTitle(SAMPLE_JOBS[0].text)!, text: SAMPLE_JOBS[0].text };
 
 /** True while the box still holds at least half of the lines the app put there. */
@@ -59,10 +61,12 @@ type Props = {
   onClose: (id: string) => Promise<void>;
   /** The jobs have a public page. False in the demo, and until the company is approved. */
   live?: boolean;
+  /** Keep the dates picked here for the next visit. The demo saves nothing. */
+  keepDates?: boolean;
   onOpenContact?: (candidateId: string, jobId: string) => Promise<Partial<Record<ContactMethod, string>>>;
 };
 
-export function Workspace({ jobs, people: joined, onPost, onClose, live = false, onOpenContact }: Props) {
+export function Workspace({ jobs, people: joined, onPost, onClose, live = false, keepDates = false, onOpenContact }: Props) {
   const [title, setTitle] = useState((jobs[0] ?? firstJob).title);
   const [text, setText] = useState((jobs[0] ?? firstJob).text);
   /** The job that the matches on the right belong to. */
@@ -84,8 +88,12 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
   const [editing, setEditing] = useState(jobs.length === 0);
   /** The person whose details are open. */
   const [chosen, setChosen] = useState<string>();
-  /** Undefined while the date follows what the job says about notice. */
-  const [pickedDay, setPickedDay] = useState<number>();
+  const kept = (id: string | undefined) => (keepDates && id ? savedHireBy(id) : undefined);
+  /** The day this recruiter picked. Undefined while it follows what the job says. */
+  const [picked, setPicked] = useState(() => kept(jobs[0]?.id));
+  /** The timeline is long enough for this day, so it does not shrink under a finger on the slider. */
+  const [reach, setReach] = useState(picked);
+  const [onlyInTime, setOnlyInTime] = useState(false);
   const [opened, setOpened] = useState<Record<string, Candidate["contact"]>>({});
   const [useAi, setUseAi] = useState(startWithAi);
   const { busy, problem: jobProblem, run } = useAction();
@@ -107,14 +115,26 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
   // Fall back to the list that has people when the chosen one is empty.
   const other: Track = chosenTrack === "experienced" ? "fresher" : "experienced";
   const track = shortlist[chosenTrack].length === 0 && shortlist[other].length > 0 ? other : chosenTrack;
-  const results = shortlist[track];
+
+  /** Days until a date. Undefined when there is none, or when it has passed. */
+  const ahead = (day: string | undefined) => { const days = daysUntil(today, day); return days !== undefined && days >= 0 ? days : undefined; };
+  const jobDay = ahead(job.joinBy);
+  const needed = ahead(picked) ?? jobDay ?? job.maxNoticeDays ?? USUAL_WAIT;
+  const neededBy = sayDay(today, needed);
+  const span = spanFor(Math.max(job.maxNoticeDays ?? 0, jobDay ?? 0, ahead(reach) ?? 0));
+
+  const everyone = shortlist[track];
+  const canJoin = ({ candidate }: MatchResult) => Boolean(inTime(candidate, needed));
+  const listed = (all: MatchResult[]) => (onlyInTime ? all.filter(canJoin) : all);
+  const results = listed(everyone);
+  const silent = everyone.filter(({ candidate }) => candidate.noticeDays === undefined).length;
+  const tooLate = everyone.filter((result) => !canJoin(result)).length - silent;
+  /** The first day on which someone here could start, for when nobody can by the picked one. */
+  const firstDay = Math.min(...everyone.map(({ candidate }) => soonest(candidate) ?? candidate.noticeDays ?? Infinity));
   const strong = results.filter(({ score }) => score >= WEAK_SCORE).length;
   const shown = showAll ? results : results.slice(0, FIRST_SHOWN);
   const hidden = results.length - FIRST_SHOWN;
 
-  const span = spanFor(job.maxNoticeDays ?? 0);
-  const needed = Math.min(pickedDay ?? job.maxNoticeDays ?? USUAL_WAIT, span);
-  const neededBy = sayDay(today, needed);
   // Beside the list there is always someone to look at. On a phone the details open under a name that was tapped.
   const current = results.find(({ candidate }) => candidate.id === chosen) ?? (wide ? results[0] : undefined);
 
@@ -125,15 +145,20 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
     return details;
   });
 
+  /** A picked date goes into the job, so candidates read it too. A date that was just written in the text wins. */
+  const written = editing ? readJoinBy(text) : undefined;
+  const dayToAdd = picked && ahead(picked) !== undefined && picked !== written && (!written || written === job.joinBy) && text.length <= LONGEST_JOB - 100 ? picked : undefined;
+
   function postJob() {
     const found = findFeeRequest(`${title}\n${text}`);
     setFeeRequest(found);
     if (found) return;
     void run(async () => {
       const name = (title.trim() || "Untitled job").slice(0, 200);
-      await onPost(name, text);
+      const body = dayToAdd ? withJoinBy(text, dayToAdd) : text;
+      await onPost(name, body);
       setUnused(undefined);
-      readJob(name, text);
+      readJob(name, body);
       setEditing(false);
       showPeople();
     });
@@ -168,18 +193,30 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
     setJob(parseJob(value, newTitle));
     setShowAll(false);
     setChosen(undefined);
-    setPickedDay(undefined);
+    setPicked(undefined);
+    setReach(undefined);
   }
 
-  function changeJob(next: JobRequirements) {
-    if (next.maxNoticeDays !== job.maxNoticeDays) setPickedDay(undefined);
-    setJob(next);
+  function pickDay(day: string, stretch: boolean) {
+    setPicked(day);
+    if (stretch) setReach(day);
+    if (keepDates && postedId) keepHireBy(jobs.map(({ id }) => id), postedId, day);
+  }
+
+  /** Who else reads the picked day, and where. */
+  function dateNote(): string | undefined {
+    if (!picked && job.joinBy && jobDay === undefined) return `The joining date in this job, ${sayFull(job.joinBy)}, has passed. Pick a new one.`;
+    if (!picked || picked === job.joinBy) return jobDay === undefined ? undefined : "This date is in the job, so candidates read it too.";
+    if (!posted) return "Candidates read this date once you post the job.";
+    return jobDay === undefined ? "Only you see this date. It is not in the posted job." : `Only you see this date. The posted job says ${sayDate(today, job.joinBy!)}.`;
   }
 
   function openPosted(post: JobPost) {
     setUnused(undefined);
     setFilled(post.text);
     readJob(post.title, post.text);
+    setPicked(kept(post.id));
+    setReach(kept(post.id));
     setEditing(false);
     showPeople();
   }
@@ -223,19 +260,20 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
       <RoleField title={title} onChoose={chooseRole} />
       {unused && <p className="replaced" role="status">{unused.note} <button type="button" className="text-button" onClick={() => { setFilled(unused.text); readJob(title, unused.text); setUnused(undefined); }}>{unused.action}</button></p>}
       <label className="field-label" htmlFor="job-text">Job description</label>
-      <textarea id="job-text" value={text} onChange={(event) => editText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" aria-describedby="job-hint" />
+      <textarea id="job-text" value={text} onChange={(event) => editText(event.target.value)} rows={11} maxLength={LONGEST_JOB} placeholder="Paste the job description here" aria-describedby="job-hint" />
       <p id="job-hint" className="hint">Paste your own, or edit this one. Add your city and salary for closer matches.</p>
       <div className="job-actions">
         <button type="button" className="primary" onClick={postJob} disabled={busy || !text.trim() || isPosted({ title, text }) !== undefined}>
           Post job
         </button>
       </div>
+      {dayToAdd && !isPosted({ title, text }) && <p className="hint">Candidates will read “Joining by {sayFull(dayToAdd)}” in it, from your hire by date.</p>}
       <p className="hint">A posted job gets a public page once your company is approved, for up to 60 days. Phone numbers and emails in it are hidden.</p>
       {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
       {feeRequest && (
         <p className="field-problem" role="alert">This post mentions “{feeRequest}”. Jobs that ask candidates for money cannot be posted. Remove it, or say clearly that you never ask for one.</p>
       )}
-      <Requirements job={job} onChange={changeJob} />
+      <Requirements job={job} onChange={setJob} />
     </section>
   );
 
@@ -267,16 +305,13 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
           <div className="people-head">
             <div>
               <h1>{job.title || "Untitled job"}{job.location && !job.remote && `, ${job.location}`}</h1>
-              {results.length > 0 && <p className="lead" role="status">{sayHowMany(results.slice(0, FIRST_SHOWN).map(({ candidate }) => candidate.noticeDays), needed, neededBy)}</p>}
+              {everyone.length > 0 && <p className="lead" role="status">{sayHowMany(everyone.slice(0, FIRST_SHOWN).map(({ candidate }) => candidate), needed, neededBy)}</p>}
               <p className="hint">
                 {posted ? "Posted" : "Not posted yet"}, {people.length} {people.length === 1 ? "person" : "people"} compared{interested.length > 0 && `, ${interested.length} interested in this job`}
                 {live && posted && <>. <Link href={`/jobs/${posted.id}`} target="_blank">See the public page</Link></>}
               </p>
             </div>
-            <div className="needed">
-              <label htmlFor="needed">Needed by <strong>{neededBy}</strong></label>
-              <input id="needed" type="range" min={0} max={span} value={needed} aria-valuetext={neededBy} onChange={(event) => setPickedDay(Number(event.target.value))} />
-            </div>
+            <HireBy today={today} needed={needed} span={span} note={dateNote()} only={onlyInTime} onOnly={(only) => { setOnlyInTime(only); setShowAll(false); }} onPick={pickDay} />
           </div>
 
           <div className="pool-actions">
@@ -325,12 +360,21 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
           <div className="tracks" role="group" aria-label="Experience level">
             {(["experienced", "fresher"] as const).map((option) => (
               <button key={option} type="button" aria-pressed={track === option} disabled={shortlist[option].length === 0} onClick={() => { setChosenTrack(option); setShowAll(false); setChosen(undefined); }}>
-                {option === "experienced" ? "Experienced" : "Freshers"} <span>{shortlist[option].length}</span>
+                {option === "experienced" ? "Experienced" : "Freshers"} <span>{listed(shortlist[option]).length}</span>
               </button>
             ))}
           </div>
 
-          {results.length === 0 ? (
+          {everyone.length > 0 && results.length === 0 ? (
+            <div className="empty">
+              <h2>Nobody here can join by {neededBy}</h2>
+              <p>{firstDay === Infinity ? "None of them have said when they can start." : `The first of them could start ${firstDay === 0 ? "today" : `on ${sayDay(today, firstDay)}`}.`}</p>
+              <p className="form-actions spaced">
+                {firstDay !== Infinity && <button type="button" className="secondary" onClick={() => pickDay(isoAfter(today, firstDay), true)}>Use {sayDay(today, firstDay)}</button>}
+                <button type="button" className="text-button" onClick={() => setOnlyInTime(false)}>Show everyone</button>
+              </p>
+            </div>
+          ) : results.length === 0 ? (
             <div className="empty">
               <h2>{people.length ? "Nobody fits these requirements" : "No people to compare yet"}</h2>
               <p>{people.length ? "Loosen a limit or change an essential skill to see more people." : "Add resumes, or include the sample people."}</p>
@@ -348,9 +392,9 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
                       <Fragment key={candidate.id}>
                         {index > 0 && index === strong && <li className="weaker">Weaker matches</li>}
                         <li className="match">
-                          <button type="button" className="row" data-fits={inTime(candidate.noticeDays, needed)} aria-pressed={wide ? open : undefined} aria-expanded={wide ? undefined : open} onClick={() => choose(candidate.id)}>
+                          <button type="button" className="row" data-fits={inTime(candidate, needed)} aria-pressed={wide ? open : undefined} aria-expanded={wide ? undefined : open} onClick={() => choose(candidate.id)}>
                             <span className="row-name"><strong>{candidate.name}</strong> <span>{shortFit(result)}</span>{interested.includes(candidate) && <> <span className="tag">Interested</span></>}</span>
-                            <StartBar today={today} notice={candidate.noticeDays} needed={needed} span={span} />
+                            <StartBar today={today} person={candidate} needed={needed} span={span} />
                           </button>
                           {!wide && open && personDetails}
                         </li>
@@ -365,7 +409,10 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
                     {showAll ? `Show only the first ${FIRST_SHOWN}` : `Show the other ${hidden} ${hidden === 1 ? "person" : "people"}`}
                   </button>
                 )}
-                <span>In order of fit, closest first. The date does not change the order.</span>
+                <span>
+                  {onlyInTime && tooLate + silent > 0 && `Left out: ${[tooLate > 0 && `${tooLate} who ${tooLate === 1 ? "starts" : "start"} later`, silent > 0 && `${silent} who did not say`].filter(Boolean).join(" and ")}. `}
+                  In order of fit, closest first. The date does not change the order.
+                </span>
               </p>
             </>
           )}

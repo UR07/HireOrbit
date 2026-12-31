@@ -5,7 +5,7 @@ import { fromStored } from "@/lib/accounts/candidate-profile";
 import { wantedJob } from "@/lib/accounts/wanted-job";
 import { accountClient, callAccount } from "@/lib/accounts/client";
 import type { Candidate, ContactMethod } from "@/lib/matching/types";
-import { readDays, sayStart } from "@/lib/start-date";
+import { checkStart, draftOf, sayDate, sayEarly, sayStart, startFrom, type Start, type StartDraft } from "@/lib/start-date";
 import type { WorkStyle } from "@/lib/work-style";
 import { useAccounts, useAction, type Account } from "./account-store";
 import { CandidateSignup } from "./candidate-signup";
@@ -49,7 +49,9 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
   }, []);
 
   const { name, paused, shares, emailAlerts } = candidate;
-  const { yearsExperience, location, noticeDays, aura = { words: [] } } = fromStored({ id: "me", name, profile: candidate.profile });
+  const { yearsExperience, location, noticeDays, lastDay, sooner, aura = { words: [] } } = fromStored({ id: "me", name, profile: candidate.profile });
+  const start = { noticeDays, lastDay, sooner };
+  const early = sayEarly(today, start);
   const shared: Record<ContactMethod, [string, string | null]> = {
     linkedin: ["LinkedIn", candidate.linkedin],
     email: ["Email", candidate.email],
@@ -58,7 +60,7 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
   };
 
   if (!opens && !problem) return <main className="form-page" aria-busy="true" />;
-  if (editing) return <CandidateSignup email={email} current={{ aura, noticeDays }} onCancel={() => setEditing(false)} />;
+  if (editing) return <CandidateSignup email={email} current={{ aura, start }} onCancel={() => setEditing(false)} />;
 
   const firstName = name.split(" ")[0];
   // The newest company that opened the details, unless the candidate reported it.
@@ -71,7 +73,7 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
           <h1>{paused ? "Your profile is paused" : `${firstName}, recruiters can now find you`}</h1>
           <p className="lead">{paused ? "Recruiters cannot see you until you turn it back on." : "You appear when a job fits your skills and experience. You can also answer open jobs yourself."}</p>
         </div>
-        <MyStart candidate={candidate} notice={noticeDays} />
+        <MyStart candidate={candidate} start={start} />
       </div>
 
       <div className="profile-body">
@@ -83,7 +85,7 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
             </section>
           )}
           {cameForJob && <MyInterests paused={paused} />}
-          <WaitingJobs notice={noticeDays} />
+          <WaitingJobs person={start} />
           {!cameForJob && <MyInterests paused={paused} />}
 
           <section className="shared">
@@ -107,7 +109,8 @@ function Profile({ email, candidate }: { email: string; candidate: NonNullable<A
             <h2>What approved recruiters see</h2>
             <dl>
               <div><dt>Name</dt><dd>{name}</dd></div>
-              <div><dt>Can start</dt><dd>{noticeDays === undefined ? "Not said" : sayStart(today, noticeDays)}</dd></div>
+              <div><dt>Can start</dt><dd>{noticeDays === undefined ? "Not said" : sayStart(today, noticeDays)}{early && `, or ${early}`}</dd></div>
+              {lastDay && noticeDays !== 0 && <div><dt>Last day</dt><dd>{sayDate(today, lastDay)}, already resigned</dd></div>}
               <div><dt>Experience</dt><dd>{yearsExperience >= 1 ? `${yearsExperience} ${yearsExperience === 1 ? "year" : "years"}` : "Fresher"}</dd></div>
               {location && <div><dt>City</dt><dd>{location}</dd></div>}
               {shares.map((method) => <div key={method}><dt>{shared[method][0]}</dt><dd>{shared[method][1]}</dd></div>)}
@@ -146,7 +149,7 @@ type Mine = NonNullable<Account["candidate"]>;
 function useSave({ name, phone, linkedin, shares, profile }: Mine) {
   const { refresh } = useAccounts();
   const { busy, problem, run } = useAction();
-  const save = (change: Partial<Pick<Candidate, "noticeDays" | "aura">>, then: () => void) => run(async () => {
+  const save = (change: Partial<Pick<Candidate, keyof Start | "aura">>, then: () => void) => run(async () => {
     await callAccount("save_candidate", {
       details: { name, phone: phone ?? "", linkedin: linkedin ?? "", shares, agreed: true },
       profile: { ...(profile as object), ...change },
@@ -157,18 +160,22 @@ function useSave({ name, phone, linkedin, shares, profile }: Mine) {
   return { busy, problem, save };
 }
 
-function MyStart({ candidate, notice }: { candidate: Mine; notice?: number }) {
+function MyStart({ candidate, start }: { candidate: Mine; start: Start }) {
   const { busy, problem, save } = useSave(candidate);
-  const saved = notice?.toString() ?? "";
-  const [days, setDays] = useState(saved);
-  const changed = readDays(days);
+  const saved = draftOf(start);
+  const [draft, setDraft] = useState(saved);
+  const { noticeDays, lastDay, sooner } = startFrom(draft);
+  const unfinished = noticeDays === undefined || Object.keys(checkStart(draft)).length > 0;
+  const differs = (read: (one: StartDraft) => unknown) => JSON.stringify(read(draft)) !== JSON.stringify(read(saved));
+  // "030" is the same answer as "30", but half an answer is a change that still needs work.
+  const changed = differs((one) => (unfinished ? one : startFrom(one)));
   return (
     <section>
       <h2 className="pick-title">You could start on</h2>
-      <StartPicker value={days} onChange={setDays} />
+      <StartPicker value={draft} onChange={setDraft} />
       {problem && <p className="field-problem" role="alert">{problem}</p>}
-      {days !== saved ? (
-        <p className="form-actions spaced"><button type="button" className="primary" disabled={busy || changed === undefined} onClick={() => save({ noticeDays: changed }, () => {})}>{busy ? "Saving…" : "Save my date"}</button></p>
+      {changed ? (
+        <p className="form-actions spaced"><button type="button" className="primary" disabled={busy || unfinished} onClick={() => save({ noticeDays, lastDay, sooner }, () => {})}>{busy ? "Saving…" : "Save my date"}</button></p>
       ) : <p>Recruiters see this date beside your name.</p>}
     </section>
   );

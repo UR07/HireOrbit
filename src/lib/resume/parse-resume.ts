@@ -1,6 +1,8 @@
 import type { Candidate, Project, Role } from "@/lib/matching/types";
 import { readNotice } from "@/lib/matching/parse-job";
+import { findDate } from "@/lib/matching/read-date";
 import { findCity, titleFamily } from "@/lib/matching/vocabulary";
+import { readStart } from "@/lib/start-date";
 
 type Section = "top" | "summary" | "experience" | "internships" | "projects" | "skills" | "education" | "certificates" | "other";
 
@@ -23,6 +25,9 @@ function headingOf(line: string): Section | undefined {
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DATE = String.raw`(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*['’]?|\d{1,2}[/.])?\s*(?:19|20)\d{2}`;
 const DATE_RANGE = new RegExp(String.raw`\(?(${DATE})\s*(?:[-–—]+|to|until)\s*(${DATE}|present|current|now|till date|to date|ongoing)\)?`, "i");
+
+/** "Last working day: 14 Feb 2027", "LWD 14/02/2027", "serving notice till 14 February". */
+const LAST_DAY = /\b(?:last working (?:day|date)|lwd|notice(?: period)? (?:ends?|till|until|up ?to)|(?:serving|on)(?: my)? notice(?: period)?)(?:\s+(?:is|on|till|until|ends?|up ?to))*\s*[:|(–—-]?\s*$/i;
 
 /** Months since year zero. A bare year starts in January and ends in December. */
 function toMonths(text: string, end: boolean, today: Date): number {
@@ -189,7 +194,7 @@ export function parseResume(text: string, fileName: string, id: string, { links 
     skills: [...sections.skills, ...sections.summary].map(clean),
     courses: sections.education.map(readCourse).filter(({ name }) => name),
     certificates: sections.certificates.map(clean),
-    noticeDays: readNotice(text),
+    ...readStart({ noticeDays: readNotice(text), lastDay: findDate(text, LAST_DAY, today)?.iso }, today),
     contact: readContact(text, links),
   };
 }

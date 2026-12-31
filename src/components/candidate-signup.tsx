@@ -8,7 +8,7 @@ import { CITY_NAMES } from "@/lib/matching/vocabulary";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { linkedinProfile } from "@/lib/accounts/linkedin";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
-import { keepNotice, savedNotice } from "@/lib/start-date";
+import { draftOf, keepStart, savedStart, type Start } from "@/lib/start-date";
 import type { WorkStyle } from "@/lib/work-style";
 import { useAccounts, useAction } from "./account-store";
 import { Field, focusFirstProblem } from "./field";
@@ -17,7 +17,7 @@ import { WorkStyleEditor } from "./work-style";
 
 const SHARES: [ContactMethod, string][] = [["linkedin", "LinkedIn"], ["email", "Email"], ["phone", "Phone call"], ["whatsapp", "WhatsApp"]];
 
-export function CandidateSignup({ email, current, onCancel }: { email: string; /** What a new resume must not lose from the profile it replaces. */ current?: { aura?: WorkStyle; noticeDays?: number }; onCancel?: () => void }) {
+export function CandidateSignup({ email, current, onCancel }: { email: string; /** What a new resume must not lose from the profile it replaces. */ current?: { aura?: WorkStyle; start: Start }; onCancel?: () => void }) {
   const { refresh } = useAccounts();
   const { busy, problem, run } = useAction();
   const [resume, setResume] = useState<Candidate>();
@@ -35,8 +35,8 @@ export function CandidateSignup({ email, current, onCancel }: { email: string; /
       setResume(read);
       const filled = detailsFrom(read);
       // The date they chose here is newer than the one in the resume.
-      const notice = current?.noticeDays ?? savedNotice();
-      setDetails({ ...filled, email, ...(notice !== undefined && { noticeDays: String(notice) }), ...(current?.aura && { aura: current.aura }) });
+      const start = current?.start.noticeDays === undefined ? savedStart() : current.start;
+      setDetails({ ...filled, email, ...(start && { start: draftOf(start) }), ...(current?.aura && { aura: current.aura }) });
       setProblems({});
     } catch (error) {
       setFileProblem(error instanceof ResumeFileError ? error.message : "This resume could not be read.");
@@ -100,7 +100,7 @@ export function CandidateSignup({ email, current, onCancel }: { email: string; /
         details: { name, phone, linkedin: linkedinProfile(linkedin) ?? "", agreed, shares: CONTACT_METHODS.filter((method) => shares[method]) },
         profile: toStored(buildProfile(resume!, details!)),
       });
-      keepNotice(undefined);
+      keepStart(undefined);
       await refresh();
       onCancel?.();
     });
@@ -131,7 +131,7 @@ export function CandidateSignup({ email, current, onCancel }: { email: string; /
 
         <h2>When you could start</h2>
         <p className="hint">Recruiters see this date beside your name. Leave it out if you are not sure.</p>
-        <StartPicker value={details.noticeDays} onChange={(noticeDays) => set({ noticeDays })} />
+        <StartPicker value={details.start} onChange={(start) => set({ start })} />
 
         <h2>How you like to work</h2>
         <p className="hint">Recruiters see this beside your name. It never changes your score, and it is optional.</p>

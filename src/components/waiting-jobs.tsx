@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { canWait, factLine, openJobs, type PublicJob } from "@/lib/jobs";
+import { inTime, type Start } from "@/lib/start-date";
 
 const SHOWN = 4;
+const SAID = { true: "Can wait", maybe: "If you leave sooner", undefined: "Date not given", false: "Needs you sooner" };
 
 /** The open jobs, those that can wait for someone first. */
-export function WaitingJobs({ notice }: { notice?: number }) {
+export function WaitingJobs({ person }: { person: Start }) {
   const [jobs, setJobs] = useState<PublicJob[] | "failed">();
 
   useEffect(() => {
@@ -22,17 +24,17 @@ export function WaitingJobs({ notice }: { notice?: number }) {
 
   const waits = (job: PublicJob) => {
     const days = canWait(job);
-    return notice === undefined || days === undefined ? undefined : days >= notice;
+    return days === undefined ? undefined : inTime(person, days);
   };
-  const order = (job: PublicJob) => ({ true: 0, undefined: 1, false: 2 })[String(waits(job)) as "true"];
-  const count = jobs.filter(waits).length;
+  const order = (job: PublicJob) => ({ true: 0, maybe: 1, undefined: 2, false: 3 })[String(waits(job)) as "true"];
+  const [count, sooner] = [true, "maybe"].map((answer) => jobs.filter((job) => waits(job) === answer).length);
   return (
     <section className="waiting">
-      <h2>{notice === undefined ? "Open jobs" : count === 0 ? "No open job says it can wait that long" : `${count} open ${count === 1 ? "job" : "jobs"} can wait for you`}</h2>
+      <h2>{person.noticeDays === undefined ? "Open jobs" : count === 0 ? (sooner ? `${sooner} open ${sooner === 1 ? "job fits" : "jobs fit"} if you leave sooner` : "No open job says it can wait that long") : `${count} open ${count === 1 ? "job" : "jobs"} can wait for you`}</h2>
       <ul>
         {[...jobs].sort((a, b) => order(a) - order(b)).slice(0, SHOWN).map((job) => (
           <li key={job.id} data-waits={waits(job)}>
-            <p><strong><Link href={`/jobs/${job.id}`}>{job.title}</Link></strong><span>{waits(job) === undefined ? "Date not given" : waits(job) ? "Can wait" : "Needs you sooner"}</span></p>
+            <p><strong><Link href={`/jobs/${job.id}`}>{job.title}</Link></strong><span>{SAID[String(waits(job)) as keyof typeof SAID]}</span></p>
             <p>{[job.company, factLine(job)].filter(Boolean).join(" · ")}</p>
           </li>
         ))}

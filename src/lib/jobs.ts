@@ -1,6 +1,7 @@
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
-import { parseJob, readNotice, wantsAtOnce } from "@/lib/matching/parse-job";
+import { parseJob, readJoinBy, readNotice, wantsAtOnce } from "@/lib/matching/parse-job";
 import { withoutContact } from "@/lib/matching/without-contact";
+import { daysUntil, sayDay, todayInIndia } from "@/lib/start-date";
 
 export type PublicJob = {
   id: string;
@@ -68,11 +69,19 @@ export function factLine(job: PublicJob): string {
   return [[city, remote && (city ? "remote" : "Remote")].filter(Boolean).join(" or "), experience, salary].filter(Boolean).join(" · ");
 }
 
-/** How many days this job can wait for someone. Undefined when it does not say. */
-export const canWait = ({ text }: Pick<PublicJob, "text">) => (wantsAtOnce(text) ? 0 : readNotice(text));
+/** Days until the joining date the job names. Undefined when it names none, or one that has passed. */
+function daysToJoin({ text }: Pick<PublicJob, "text">, today: Date): number | undefined {
+  const days = daysUntil(today, readJoinBy(text, today));
+  return days !== undefined && days >= 0 ? days : undefined;
+}
 
-export function sayWait(job: Pick<PublicJob, "text">): string | undefined {
-  const days = canWait(job);
+/** How many days this job can wait for someone. A joining date says it best. Undefined when it does not say. */
+export const canWait = (job: Pick<PublicJob, "text">, today = todayInIndia()) => daysToJoin(job, today) ?? (wantsAtOnce(job.text) ? 0 : readNotice(job.text));
+
+export function sayWait(job: Pick<PublicJob, "text">, today = todayInIndia()): string | undefined {
+  const joining = daysToJoin(job, today);
+  if (joining !== undefined) return `Joining by ${sayDay(today, joining)}`;
+  const days = canWait(job, today);
   return days === undefined ? undefined : days === 0 ? "Needs someone at once" : `Can wait ${days} days`;
 }
 

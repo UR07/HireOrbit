@@ -1,3 +1,4 @@
+import { sayHow, soonest } from "@/lib/start-date";
 import type { Meaning } from "./meaning";
 import { findSkills, getSkill } from "./skills";
 import type {
@@ -52,6 +53,7 @@ export function toScorable(candidate: Candidate): ScorableCandidate {
     test: candidate.test,
     expectedSalaryLpa: candidate.expectedSalaryLpa,
     noticeDays: candidate.noticeDays,
+    sooner: candidate.sooner,
   };
 }
 
@@ -237,12 +239,13 @@ function practicalChecks(person: ScorableCandidate, job: JobRequirements): Check
   }
   if (job.maxNoticeDays !== undefined) {
     const notice = person.noticeDays;
+    const early = soonest(person);
     checks.push({
       limit: "notice",
       known: notice !== undefined,
       value: notice === undefined ? UNKNOWN : notice <= job.maxNoticeDays ? 1 : Math.max(0, 1 - (notice - job.maxNoticeDays) / 60),
       fails: notice !== undefined && notice > job.maxNoticeDays,
-      note: notice === undefined ? "notice period not stated" : notice === 0 ? "can join now" : `${notice} days notice`,
+      note: notice === undefined ? "notice period not stated" : notice === 0 ? "can join now" : `${notice} days notice${early === undefined ? "" : `, ${early} ${sayHow(person.sooner!)}`}`,
     });
   }
   return checks;

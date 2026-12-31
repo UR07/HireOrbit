@@ -1,3 +1,4 @@
+import type { Sooner } from "@/lib/start-date";
 import type { WorkStyle } from "@/lib/work-style";
 
 export type Family =
@@ -50,7 +51,12 @@ export type Candidate = {
   /** Result of a short skill test, 0 to 100. */
   test?: SkillTest;
   expectedSalaryLpa?: number;
+  /** Days until they could start. */
   noticeDays?: number;
+  /** The last working day of someone who has resigned, as "2027-02-14". */
+  lastDay?: string;
+  /** Whether the notice can get shorter. */
+  sooner?: Sooner;
   /** Only the methods the candidate agreed to share are present. */
   contact: Partial<Record<ContactMethod, string>>;
   /** For people who joined: what they share. The details load when a recruiter opens them. */
@@ -78,6 +84,7 @@ export type ScorableCandidate = {
   test?: SkillTest;
   expectedSalaryLpa?: number;
   noticeDays?: number;
+  sooner?: Sooner;
 };
 
 export type RequiredSkill = {
@@ -99,6 +106,8 @@ export type JobRequirements = {
   remote: boolean;
   maxSalaryLpa?: number;
   maxNoticeDays?: number;
+  /** The joining date the job names, as "2027-03-02". It never changes the order or the score. */
+  joinBy?: string;
   /** Limits that remove a candidate instead of lowering the score. */
   firmLimits: Limit[];
   /** Work described in the job, used to compare against past work. */

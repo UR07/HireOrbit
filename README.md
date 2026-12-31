@@ -12,7 +12,8 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. A reviewer approves each company at `/review`. Before that, the recruiter sees only sample people.
 * Refuses job posts that ask candidates for money.
 * Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
-* Shows when each person could start. Candidates pick their days of notice, and recruiters see a timeline beside the day they need someone. The day only colours the list.
+* Shows when each person could start. Candidates give their days of notice or their last working day, and say whether the notice can be bought out or shortened. Recruiters pick a hire by date and see who can join by then, who could with a shorter notice, and who starts later. The date only colours or filters the list. It never changes the order.
+* Puts the hire by date into a job when it is posted, and reads it back from the text, so candidates see it and no database change is needed. A date changed after posting stays on the recruiter's device.
 * Lets a candidate say how they like to work, as a place between calm and rush and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
 * Gives every open job of an approved company a public page at `/jobs`. A candidate presses "I am interested", and the recruiter sees it beside their profile.
 * Emails a candidate when a company opens their contact details, and a recruiter when a reviewer decides or, once a day, when someone is interested in a job. Candidates can turn theirs off.

@@ -24,7 +24,7 @@ const drafts: Draft[] = [
     skills: ["Selenium, Java, TestNG, REST Assured, Postman, SQL, Jenkins, Jira, Agile"], certificates: ["ISTQB Foundation Level"],
   },
   {
-    id: "s02", name: "Arjun Shetty", yearsExperience: 5, location: "Bengaluru", expectedSalaryLpa: 20, noticeDays: 60, course: "B.Tech Information Technology", shares: ["email"],
+    id: "s02", name: "Arjun Shetty", yearsExperience: 5, location: "Bengaluru", expectedSalaryLpa: 20, noticeDays: 60, sooner: { how: "buyout", cut: 45 }, course: "B.Tech Information Technology", shares: ["email"],
     roles: [
       job("SDET", "Northlane Labs", 3, "Moved 400 browser tests from Selenium to Playwright with TypeScript", "Added API testing and JMeter load testing to the release pipeline"),
       job("Software Tester", "Copperleaf Tech", 2, "Ran regression testing for a lending product and tracked defects in Jira"),
@@ -37,7 +37,7 @@ const drafts: Draft[] = [
     skills: ["Manual testing, Postman, SQL, Jira, basic Selenium"],
   },
   {
-    id: "s04", name: "Rohan Kulkarni", yearsExperience: 9, location: "Pune", expectedSalaryLpa: 32, noticeDays: 90, course: "B.E. Electronics", shares: ["email"],
+    id: "s04", name: "Rohan Kulkarni", yearsExperience: 9, location: "Pune", expectedSalaryLpa: 32, noticeDays: 90, sooner: { how: "agreed", cut: 30 }, course: "B.E. Electronics", shares: ["email"],
     roles: [
       job("QA Lead", "Farrow Commerce", 4, "Led eight testers and set the test strategy for an online store", "Introduced Selenium with Java and Jenkins across three teams"),
       job("Senior Test Engineer", "Marlin Info", 5, "Automated regression testing in Selenium and TestNG"),
@@ -76,12 +76,12 @@ const drafts: Draft[] = [
     skills: ["HTML, CSS, JavaScript, PHP, MySQL"], test: { name: "web development", family: "engineering", score: 64 },
   },
   {
-    id: "s10", name: "Vikram Singh", yearsExperience: 6, location: "Delhi NCR", expectedSalaryLpa: 28, noticeDays: 60, course: "B.Tech Computer Science", shares: ["email"],
+    id: "s10", name: "Vikram Singh", yearsExperience: 6, location: "Delhi NCR", expectedSalaryLpa: 28, noticeDays: 60, sooner: { how: "buyout", cut: 40 }, course: "B.Tech Computer Science", shares: ["email"],
     roles: [job("Backend Developer", "Quarry Logistics", 6, "Built Java and Spring Boot microservices on AWS", "Tuned PostgreSQL queries and set up Jenkins pipelines")],
     skills: ["Java, Spring Boot, Microservices, AWS, Docker, Kubernetes, SQL"],
   },
   {
-    id: "s11", name: "Lakshmi Menon", yearsExperience: 3, location: "Kochi", expectedSalaryLpa: 12, noticeDays: 45, course: "M.Sc. Statistics", shares: ["email"],
+    id: "s11", name: "Lakshmi Menon", yearsExperience: 3, location: "Kochi", expectedSalaryLpa: 12, noticeDays: 45, sooner: { how: "agreed", cut: 15 }, course: "M.Sc. Statistics", shares: ["email"],
     roles: [job("Data Analyst", "Harbourview Retail", 3, "Built Power BI dashboards from SQL data", "Used Python and pandas for data analysis of store sales")],
     skills: ["SQL, Power BI, Python, pandas, Excel"],
   },
@@ -119,7 +119,7 @@ const drafts: Draft[] = [
     skills: ["Telesales, lead generation, Hindi, English"],
   },
   {
-    id: "s18", name: "Aditya Verma", yearsExperience: 7, location: "Delhi NCR", willingToRelocate: true, expectedSalaryLpa: 18, noticeDays: 60, course: "MBA Marketing", shares: ["email"],
+    id: "s18", name: "Aditya Verma", yearsExperience: 7, location: "Delhi NCR", willingToRelocate: true, expectedSalaryLpa: 18, noticeDays: 60, sooner: { how: "buyout", cut: 30 }, course: "MBA Marketing", shares: ["email"],
     roles: [job("Key Account Manager", "Cobalt Packaging", 7, "Managed 30 key accounts and negotiated yearly renewals", "Grew B2B sales by 40% in the north region")],
     skills: ["Account management, B2B sales, Salesforce, negotiation"],
   },
@@ -145,7 +145,7 @@ const drafts: Draft[] = [
     projects: [], skills: ["Tally Prime, Excel, GST"], certificates: ["Tally Prime certificate"], test: { name: "accounting", family: "finance", score: 81 },
   },
   {
-    id: "s23", name: "Sana Qureshi", yearsExperience: 4, location: "Hyderabad", expectedSalaryLpa: 8, noticeDays: 30, course: "MBA Human Resources", shares: ["email"],
+    id: "s23", name: "Sana Qureshi", yearsExperience: 4, location: "Hyderabad", expectedSalaryLpa: 8, noticeDays: 30, sooner: { how: "agreed", cut: 15 }, course: "MBA Human Resources", shares: ["email"],
     roles: [job("HR Executive", "Pinegate Services", 4, "Ran end to end recruitment for sales and support roles", "Processed payroll and employee onboarding for 200 staff")],
     skills: ["Recruitment, payroll, labour law, Excel"],
   },
@@ -211,7 +211,7 @@ const drafts: Draft[] = [
     skills: ["Cooking, menu planning, food safety"],
   },
   {
-    id: "s36", name: "Sofia Pereira", yearsExperience: 3, location: "Mumbai", expectedSalaryLpa: 9, noticeDays: 30, course: "MBA Finance", shares: ["email", "phone"],
+    id: "s36", name: "Sofia Pereira", yearsExperience: 3, location: "Mumbai", expectedSalaryLpa: 9, noticeDays: 30, sooner: { how: "buyout", cut: 20 }, course: "MBA Finance", shares: ["email", "phone"],
     roles: [job("Financial Analyst", "Oakfield Capital", 3, "Built budgeting and forecasting models in Excel", "Prepared balance sheet reports and Power BI dashboards")],
     skills: ["Financial modelling, financial reporting, SQL"],
   },

@@ -31,12 +31,12 @@ export function WhoCanStart() {
         <TimelineScale today={today} />
         <ol>
           {PEOPLE.map(([name, notice]) => (
-            <li key={name} className="row" data-fits={inTime(notice, needed)}><span className="row-name">{name}</span><StartBar today={today} notice={notice} needed={needed} /></li>
+            <li key={name} className="row" data-fits={inTime({ noticeDays: notice }, needed)}><span className="row-name">{name}</span><StartBar today={today} person={{ noticeDays: notice }} needed={needed} /></li>
           ))}
         </ol>
       </div>
       <div className="who-can-foot">
-        <p><strong role="status">{sayHowMany(PEOPLE.map(([, notice]) => notice), needed, date)}</strong> The thin line is notice they still have to serve. HireOrbit shows it at the start, so you do not find out at the end. These people are invented.</p>
+        <p><strong role="status">{sayHowMany(PEOPLE.map(([, noticeDays]) => ({ noticeDays })), needed, date)}</strong> The thin line is notice they still have to serve. HireOrbit shows it at the start, so you do not find out at the end. These people are invented.</p>
         <p className="form-actions">
           <Link href="/recruiter" className="primary">I am hiring</Link>
           <Link href="/candidate" className="secondary">I am looking for a job</Link>

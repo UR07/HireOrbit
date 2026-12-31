@@ -21,7 +21,7 @@ export default function Page() {
         <ul>
           <li>Your resume is read in your browser. The file itself is not uploaded or kept.</li>
           <li>We keep the profile you check and save: name, email, phone and LinkedIn if you add them, location, experience, projects, skills, education, notice period and expected salary.</li>
-          <li>If you say when you could start, approved recruiters see the date beside your name. Before you sign in, it stays in your browser.</li>
+          <li>If you say when you could start, approved recruiters see the date beside your name, with your last working day and whether your notice can be bought out or shortened, if you add them. Before you sign in, it stays in your browser.</li>
           <li>If you say how you like to work, with a place and three words, we keep them with your profile and approved recruiters see them. They are never part of a score.</li>
           <li>Approved recruiters who have posted a job can see your name and work profile. They can open only the contact details you chose to share.</li>
           <li>We record which recruiter opened your contact details, for which job and when, and show that to you. We also email you when it happens. You can turn these emails off on the Candidate page.</li>

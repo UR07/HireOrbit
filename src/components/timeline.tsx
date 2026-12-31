@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { inTime, monthsOn, placeOf, sayStart, SPAN } from "@/lib/start-date";
+import { inTime, monthsOn, placeOf, sayDay, sayEarly, sayStart, soonest, SPAN, type Start } from "@/lib/start-date";
 
 const percent = (share: number) => `${share * 100}%`;
 
@@ -13,16 +13,27 @@ export function TimelineScale({ today, span = SPAN }: { today: Date; span?: numb
   );
 }
 
-type Props = { today: Date; notice?: number; /** The day the job needs someone, counted from today. */ needed: number; span?: number };
+type Props = { today: Date; person: Start; /** The day the job needs someone, counted from today. */ needed: number; span?: number };
 
-/** One person's line: thin while they serve notice, solid from the day they can start, marigold when that is in time. */
-export function StartBar({ today, notice, needed, span = SPAN }: Props) {
-  const fits = inTime(notice, needed);
+/**
+ * One person's line: thin while they serve notice, solid from the day they can start, marigold when that is in time.
+ * The striped part before it is the time they win when the notice can get shorter.
+ */
+export function StartBar({ today, person, needed, span = SPAN }: Props) {
+  const { noticeDays: notice, sooner } = person;
+  const fits = inTime(person, needed);
+  const early = soonest(person);
   const from = placeOf(notice ?? 0, span);
+  const place = { "--from": percent(from), "--early": percent(placeOf(early ?? notice ?? 0, span)), "--at": percent(placeOf(needed, span)) } as CSSProperties;
   return (
-    <span className="bar" data-fits={fits} data-late={from > 0.85 ? "always" : from > 0.5 ? "narrow" : undefined} style={{ "--from": percent(from), "--at": percent(placeOf(needed, span)) } as CSSProperties}>
+    <span className="bar" data-fits={fits} data-late={fits === "maybe" ? undefined : from > 0.85 ? "always" : from > 0.5 ? "narrow" : undefined} style={place}>
+      {early !== undefined && <b aria-hidden="true" />}
       {notice !== undefined && <i aria-hidden="true" />}
-      <span>{notice === undefined ? "Date not given" : <><span className="unseen">Can start </span>{sayStart(today, notice)}<span className="unseen">{fits ? ", in time" : ", too late"}</span></>}</span>
+      {notice === undefined ? <span>Date not given</span> : fits === "maybe" ? (
+        <span><span aria-hidden="true">Maybe {early ? sayDay(today, early) : "now"}<em>, {sooner!.how === "buyout" ? "if bought out" : "if agreed"}</em></span><span className="unseen">Can start {sayStart(today, notice)}, too late, or {sayEarly(today, person)}, in time</span></span>
+      ) : (
+        <span><span className="unseen">Can start </span>{sayStart(today, notice)}<span className="unseen">{fits ? ", in time" : ", too late"}</span></span>
+      )}
     </span>
   );
 }

@@ -1,3 +1,5 @@
+import { sayFull } from "@/lib/start-date";
+import { findDate } from "./read-date";
 import { findSkills, getSkill, locateSkill } from "./skills";
 import type { Family, JobRequirements, RequiredSkill } from "./types";
 import { findCity, titleFamily } from "./vocabulary";
@@ -56,6 +58,17 @@ export function readNotice(text: string): number | undefined {
   const match = before ?? after;
   if (!match) return undefined;
   return Number(match[1]) * (/month/i.test(match[2]) ? 30 : 1);
+}
+
+/** "Joining by 2 March", "Start date: 02/03/2027", "Date of joining 2nd March". A last day to apply is something else. */
+const JOINING = /\b(?:join(?:ing|ers?)?|start(?:ing)?|doj|date of joining|hire|needed|required|on ?board(?:ing)?)(?:\s+(?:date|us|on|or|by|before|from|is|latest|no later than|not later than))*\s*[:|–—-]?\s*(?:on|by|before)?\s*$/i;
+export const readJoinBy = (text: string, today?: Date) => findDate(text, JOINING, today)?.iso;
+
+/** The job text with this joining date: in place of the one it names, or on a line of its own at the end. */
+export function withJoinBy(text: string, iso: string): string {
+  const named = findDate(text, JOINING);
+  if (named?.iso === iso) return text;
+  return named ? `${text.slice(0, named.from)}${sayFull(iso)}${text.slice(named.to)}` : `${text.trimEnd()}\n\nJoining by: ${sayFull(iso)}`;
 }
 
 export function jobFamily(title: string, skills: RequiredSkill[]): Family | undefined {
@@ -122,6 +135,7 @@ export function parseJob(text: string, title = readTitle(text)): JobRequirements
     remote: /\b(?:fully remote|remote|work from home|wfh)\b/i.test(text) && !/\b(?:no|not)\s+(?:a\s+)?remote\b/i.test(text),
     maxSalaryLpa: readSalary(text),
     maxNoticeDays: readNotice(text),
+    joinBy: readJoinBy(text),
     firmLimits: [],
     description: text,
   };
