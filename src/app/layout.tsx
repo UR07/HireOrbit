@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Gantari } from "next/font/google";
+import { Onest } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountProvider } from "@/components/account-store";
@@ -7,7 +7,7 @@ import { HelpChat } from "@/components/help-chat";
 import { PAGES } from "@/lib/pages";
 import "./globals.css";
 
-const font = Gantari({ subsets: ["latin"], variable: "--font" });
+const font = Onest({ subsets: ["latin"], variable: "--font" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://hireorbit.space"),
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#fdfdfd" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

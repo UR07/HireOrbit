@@ -15,6 +15,10 @@ describe("the help chat", () => {
     ["what is my match score", "How is the score worked out?"],
     ["what are the fees for recruiters", "What does it cost recruiters?"],
     ["who sees my mobile number", "Who can see my phone number and email?"],
+    ["can the notice be bought out", "What if my notice can be bought out?"],
+    ["is buyout possible", "What if my notice can be bought out?"],
+    ["last working day", "Why do you ask when I could start?"],
+    ["what is needed by", "What does the hire by date do?"],
     ["can freshers apply", "I am a fresher. Can I join?"],
   ])("answers: %s", (asked, question) => expect(findHelp(asked).map((help) => help.question)).toContain(question));
 

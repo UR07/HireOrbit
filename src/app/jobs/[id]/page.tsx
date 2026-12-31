@@ -5,7 +5,7 @@ import { cache } from "react";
 import { InterestButton } from "@/components/interest-button";
 import { SiteHeader } from "@/components/site-header";
 import { SupportLink } from "@/components/support-link";
-import { blocksOf, factLine, formatDay, jobPosting, openJob } from "@/lib/jobs";
+import { blocksOf, factLine, formatDay, jobPosting, openJob, sayWait } from "@/lib/jobs";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -28,13 +28,14 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <SiteHeader canSwitch />
-      <main className="form-page for-candidates job-page">
+      <main className="form-page job-page">
         {/* A "<" in a job must not be able to end the script. */}
         {posting && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(posting).replaceAll("<", "\\u003c") }} />}
         <p><Link href="/jobs">All open jobs</Link></p>
         <h1>{job.title}</h1>
         <p className="lead"><strong>{job.company}</strong>{job.forClient && ", hiring for a client"}</p>
         {facts && <p className="job-facts">{facts}</p>}
+        {sayWait(job) && <p className="tag">{sayWait(job)}</p>}
         <InterestButton job={{ id: job.id, title: job.title, company: job.company }} />
         <section className="shared job-text">
           <h2>About the job</h2>

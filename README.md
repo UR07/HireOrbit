@@ -12,7 +12,9 @@ One app with two sides. Recruiters verify their company, post a job and get a ra
 * Checks recruiters: personal email addresses are refused, the work email must match the company website, and a GSTIN, CIN or LinkedIn company page is needed. A reviewer approves each company at `/review`. Before that, the recruiter sees only sample people.
 * Refuses job posts that ask candidates for money.
 * Builds a candidate profile from a resume or the PDF of their own LinkedIn profile. The candidate picks what to share, and can pause or delete the profile. They see which company opened their details and can report it. A report about money suspends the recruiter until a reviewer checks.
-* Lets a candidate say how they like to work, as a coloured light and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
+* Shows when each person could start. Candidates give their days of notice or their last working day, and say whether the notice can be bought out or shortened. Recruiters pick a hire by date and see who can join by then, who could with a shorter notice, and who starts later. The date only colours or filters the list. It never changes the order.
+* Puts the hire by date into a job when it is posted, and reads it back from the text, so candidates see it and no database change is needed. A date changed after posting stays on the recruiter's device.
+* Lets a candidate say how they like to work, as a place between calm and rush and three words. Recruiters see both beside the name, and they never change the score. Choosing them is optional.
 * Gives every open job of an approved company a public page at `/jobs`. A candidate presses "I am interested", and the recruiter sees it beside their profile.
 * Emails a candidate when a company opens their contact details, and a recruiter when a reviewer decides or, once a day, when someone is interested in a job. Candidates can turn theirs off.
 * Opens LinkedIn, a filled in Gmail draft, a phone call or WhatsApp in one click.
@@ -83,6 +85,7 @@ At most 70 alerts go out in 24 hours, because Resend's free plan stops at 100 em
 * `src/lib/matching` reads jobs and ranks people
 * `src/lib/resume` reads resume files
 * `src/lib/accounts` checks recruiters, builds candidate profiles and makes contact links
-* `src/lib/aura.ts` holds the lights: what a place means, its colours and how it is saved
+* `src/lib/start-date.ts` turns days of notice into dates and places on the timeline
+* `src/lib/work-style.ts` holds how someone likes to work: what a place means and how it is saved
 * `src/components` holds the screens
 * `tests` covers parsing, ranking, fairness, account checks, contact links and database access

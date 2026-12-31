@@ -1,6 +1,7 @@
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
-import { parseJob } from "@/lib/matching/parse-job";
+import { parseJob, readJoinBy, readNotice, wantsAtOnce } from "@/lib/matching/parse-job";
 import { withoutContact } from "@/lib/matching/without-contact";
+import { daysUntil, sayDay, todayInIndia } from "@/lib/start-date";
 
 export type PublicJob = {
   id: string;
@@ -18,7 +19,7 @@ export const SITE = "https://hireorbit.space";
 
 const NO_SUCH_FUNCTION = "PGRST202";
 
-/** Runs on the server without anyone's session, so it only ever sees what a visitor may see. */
+/** Runs without anyone's session, so it only ever sees what a visitor may see. */
 async function ask<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -66,6 +67,22 @@ export function factsOf({ title, text }: Pick<PublicJob, "title" | "text">): Job
 export function factLine(job: PublicJob): string {
   const { city, remote, experience, salary } = factsOf(job);
   return [[city, remote && (city ? "remote" : "Remote")].filter(Boolean).join(" or "), experience, salary].filter(Boolean).join(" · ");
+}
+
+/** Days until the joining date the job names. Undefined when it names none, or one that has passed. */
+function daysToJoin({ text }: Pick<PublicJob, "text">, today: Date): number | undefined {
+  const days = daysUntil(today, readJoinBy(text, today));
+  return days !== undefined && days >= 0 ? days : undefined;
+}
+
+/** How many days this job can wait for someone. A joining date says it best. Undefined when it does not say. */
+export const canWait = (job: Pick<PublicJob, "text">, today = todayInIndia()) => daysToJoin(job, today) ?? (wantsAtOnce(job.text) ? 0 : readNotice(job.text));
+
+export function sayWait(job: Pick<PublicJob, "text">, today = todayInIndia()): string | undefined {
+  const joining = daysToJoin(job, today);
+  if (joining !== undefined) return `Joining by ${sayDay(today, joining)}`;
+  const days = canWait(job, today);
+  return days === undefined ? undefined : days === 0 ? "Needs someone at once" : `Can wait ${days} days`;
 }
 
 export type Block = { heading: string } | { lines: string[] };

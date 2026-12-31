@@ -5,7 +5,7 @@ import { accountClient, AccountError, callAccount } from "@/lib/accounts/client"
 import type { RecruiterDetails } from "@/lib/accounts/recruiter-checks";
 import { rememberedSide, rememberSide, sideOf, type Side } from "@/lib/accounts/side";
 import { keepWantedJob } from "@/lib/accounts/wanted-job";
-import { keepAura } from "@/lib/aura";
+import { keepStart } from "@/lib/start-date";
 import type { ContactMethod } from "@/lib/matching/types";
 
 export type JobPost = { id: string; title: string; text: string };
@@ -78,7 +78,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       // Signing out opens both sides again.
       if (person.current) {
         rememberSide(undefined);
-        keepAura(undefined);
+        keepStart(undefined);
         keepWantedJob(undefined);
       }
       person.current = next;

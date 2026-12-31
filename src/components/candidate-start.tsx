@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { coloursOf, describeLight, FIRST_LIGHT, keepAura, savedAura, WORD_COUNT, type Aura } from "@/lib/aura";
+import { useEffect, useRef, useState } from "react";
 import { wantedJob } from "@/lib/accounts/wanted-job";
-import { Backlight } from "./light";
-import { LightField, WordPicker } from "./light-field";
+import { checkStart, draftOf, keepStart, savedStart, sayDay, sayEarly, startFrom } from "@/lib/start-date";
 import { SignIn } from "./sign-in";
+import { StartPicker } from "./start-picker";
+import { useToday } from "./use-browser";
+import { WaitingJobs } from "./waiting-jobs";
 
-const STEPS = ["", "#words", "#facts", "#sign-in"] as const;
+const STEPS = ["", "#facts", "#sign-in"] as const;
 type Step = (typeof STEPS)[number];
 
 /** Supabase also uses the part after #, so anything unknown is the first step. */
@@ -29,11 +30,14 @@ function useStep() {
   return [step, go] as const;
 }
 
-/** What a new candidate sees before signing in: a light, three words, then the plain facts. */
+/** What a new candidate sees before signing in: the day they could start, then the sign in. */
 export function CandidateStart() {
   const [step, go] = useStep();
-  const [{ light = FIRST_LIGHT, words }, setAura] = useState<Aura>(savedAura);
+  const [draft, setDraft] = useState(() => draftOf(savedStart() ?? { noticeDays: 30 }));
+  const start = startFrom(draft);
+  const unfinished = start.noticeDays === undefined || Object.keys(checkStart(draft)).length > 0;
   const [wanted] = useState(wantedJob);
+  const today = useToday();
   const title = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -45,48 +49,39 @@ export function CandidateStart() {
 
   if (step === "") {
     return (
-      <main className="stage">
-        <div className="step">
-          <h1 ref={title} tabIndex={-1}>Where do you feel like yourself?</h1>
-          <LightField light={light} onChange={(next) => setAura({ light: next, words })} />
-          <p className="step-says" role="status">{describeLight(light)}</p>
-          <button type="button" className="primary" onClick={() => { keepAura({ light, words }); go("#words"); }}>This is my light</button>
-          <p className="step-more"><button type="button" className="text-button" onClick={() => go("#sign-in")}>I already have a profile</button></p>
-        </div>
-      </main>
-    );
-  }
-
-  if (step === "#words") {
-    const left = WORD_COUNT - words.length;
-    return (
-      <main className="stage">
-        <div className="step step-words">
-          <Backlight light={light} tints />
-          <h1 ref={title} tabIndex={-1}>Three words people use for you</h1>
-          <WordPicker words={words} onChange={(next) => setAura({ light, words: next })} />
-          <button type="button" className="primary" disabled={left > 0} onClick={() => { keepAura({ light, words }); go("#facts"); }}>{left > 0 ? `Pick ${left} more` : "Keep these three"}</button>
-          <p className="step-more">
-            <button type="button" className="text-button" onClick={() => go("")}>Back</button>
-            <button type="button" className="text-button" onClick={() => { keepAura({ light, words: [] }); setAura({ light, words: [] }); go("#facts"); }}>Skip the words</button>
-          </p>
-        </div>
+      <main className="split">
+        <section className="split-head">
+          <h1 ref={title} tabIndex={-1} className="pick-title">You could start on</h1>
+          <StartPicker value={draft} onChange={setDraft} />
+        </section>
+        <section className="split-body">
+          <WaitingJobs person={start} />
+          <div className="split-foot">
+            <p className="quiet">Recruiters see this date beside your name. You can change it any time.</p>
+            <button type="button" className="primary" disabled={unfinished} onClick={() => { keepStart(start); go("#facts"); }}>Save my date</button>
+            <p className="center"><button type="button" className="text-button" onClick={() => go("#sign-in")}>I already have a profile</button></p>
+          </div>
+        </section>
       </main>
     );
   }
 
   const known = step === "#sign-in";
+  const kept = savedStart();
   return (
-    <main className="stage stage-tinted" style={{ "--tint": coloursOf(light).wash } as CSSProperties}>
-      <div className="step step-facts">
-        <Backlight light={light} />
-        <h1 ref={title} tabIndex={-1}>{known ? "Welcome back." : wanted ? "Answer with your profile." : "Now the plain facts."}</h1>
+    <main className="split">
+      <section className="split-head">
+        <h1 ref={title} tabIndex={-1}>{known ? "Welcome back" : wanted ? "Answer with your profile" : "Now add your profile"}</h1>
         {wanted && <p className="lead">For <strong>{wanted.title}</strong> at {wanted.company}.</p>}
         <p className="lead">{known ? "Sign in to open your profile." : "Sign in, then add your resume. It fills in your work, study and skills, and you check every line before anyone sees it."}</p>
+        {!known && kept && today && <p>Your date is kept: <strong>{kept.noticeDays ? sayDay(today, kept.noticeDays) : "right away"}</strong>{sayEarly(today, kept) && `, or ${sayEarly(today, kept)}`}.</p>}
+      </section>
+      <section className="split-body">
+        <h2>{known ? "Sign in" : "Sign in to begin"}</h2>
         <SignIn returnTo="/candidate" label="Your email" hint="We send a code to confirm it is yours. Gmail is fine." providers={["linkedin_oidc", "google"]} />
-        <p className="step-says">Every recruiter is checked by a person, and you see which company opens your details.</p>
-        <p className="step-more"><button type="button" className="text-button" onClick={() => go(known ? "" : "#words")}>{known ? "I am new here" : "Back"}</button></p>
-      </div>
+        <p className="quiet">Every recruiter is checked by a person, and you see which company opens your details. It is free.</p>
+        <p><button type="button" className="text-button" onClick={() => go("")}>{known ? "I am new here" : "Back"}</button></p>
+      </section>
     </main>
   );
 }

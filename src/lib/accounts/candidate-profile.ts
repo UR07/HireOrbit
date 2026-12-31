@@ -1,6 +1,7 @@
-import { readAura, type Aura } from "@/lib/aura";
 import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
 import { withoutContact } from "@/lib/matching/without-contact";
+import { checkStart, draftOf, readStart, startFrom, type StartDraft } from "@/lib/start-date";
+import { readWorkStyle, type WorkStyle } from "@/lib/work-style";
 import { linkedinProfile } from "./linkedin";
 import { emailDomain } from "./recruiter-checks";
 
@@ -11,13 +12,13 @@ export type CandidateDetails = {
   linkedin: string;
   location: string;
   yearsExperience: string;
-  noticeDays: string;
+  start: StartDraft;
   expectedSalaryLpa: string;
   willingToRelocate: boolean;
   /** Which contact details approved recruiters may see. */
   shares: Record<ContactMethod, boolean>;
   agreed: boolean;
-  aura: Aura;
+  aura: WorkStyle;
 };
 
 export type CandidateProblems = Partial<Record<keyof CandidateDetails, string>>;
@@ -32,7 +33,7 @@ export function detailsFrom(resume: Candidate): CandidateDetails {
     linkedin: contact.linkedin ?? "",
     location: resume.location ?? "",
     yearsExperience: String(resume.yearsExperience),
-    noticeDays: resume.noticeDays?.toString() ?? "",
+    start: draftOf(resume),
     expectedSalaryLpa: resume.expectedSalaryLpa?.toString() ?? "",
     willingToRelocate: resume.willingToRelocate ?? false,
     shares: { linkedin: false, email: true, phone: false, whatsapp: false },
@@ -51,7 +52,8 @@ export function checkCandidate(details: CandidateDetails): CandidateProblems {
   if ((details.phone.trim() || details.shares.phone || details.shares.whatsapp) && (digits.length < 10 || digits.length > 15)) problems.phone = "Enter a phone number with at least 10 digits.";
   if ((details.linkedin.trim() || details.shares.linkedin) && !linkedinProfile(details.linkedin)) problems.linkedin = "Enter your profile link, such as linkedin.com/in/name.";
   if (details.yearsExperience.trim() === "" || !isAmount(details.yearsExperience)) problems.yearsExperience = "Enter your years of paid work. Use 0 if you are a fresher.";
-  if (!isAmount(details.noticeDays)) problems.noticeDays = "Enter a number of days.";
+  const { said, sooner } = checkStart(details.start);
+  if (said || sooner) problems.start = said ?? sooner;
   if (!isAmount(details.expectedSalaryLpa)) problems.expectedSalaryLpa = "Enter a number in lakhs a year.";
   if (!Object.values(details.shares).some(Boolean)) problems.shares = "Choose at least one way for recruiters to reach you.";
   if (!details.agreed) problems.agreed = "Agree to this before your profile can be shown.";
@@ -70,11 +72,11 @@ export function buildProfile(resume: Candidate, details: CandidateDetails): Cand
     skills: resume.skills.map(withoutContact),
     source: "signup",
     fileName: undefined,
+    noticeDays: undefined, lastDay: undefined, sooner: undefined, ...startFrom(details.start),
     name: details.name.trim(),
     yearsExperience: Number(details.yearsExperience),
     location: details.location || undefined,
     willingToRelocate: details.willingToRelocate,
-    noticeDays: amount(details.noticeDays),
     expectedSalaryLpa: amount(details.expectedSalaryLpa),
     aura: details.aura,
     contact: {
@@ -89,8 +91,8 @@ export function buildProfile(resume: Candidate, details: CandidateDetails): Cand
 export const CONTACT_METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
 
 /** The part of a profile that is stored for matching. Name and contact details have their own columns. */
-export function toStored({ yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, aura }: Candidate) {
-  return { yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, aura };
+export function toStored({ yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, lastDay, sooner, aura }: Candidate) {
+  return { yearsExperience, location, willingToRelocate, roles, projects, skills, courses, certificates, expectedSalaryLpa, noticeDays, lastDay, sooner, aura };
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -117,8 +119,8 @@ export function fromStored(row: { id: string; name: string; shares?: string[]; i
     courses: list(profile.courses).map(record).map((course) => ({ name: text(course.name), institution: text(course.institution) || undefined })),
     certificates: texts(profile.certificates),
     expectedSalaryLpa: number(profile.expectedSalaryLpa),
-    noticeDays: number(profile.noticeDays),
-    aura: readAura(profile.aura),
+    ...readStart(profile),
+    aura: readWorkStyle(profile.aura),
     contact: {},
     interestedIn: texts(row.interestedIn),
     shares: CONTACT_METHODS.filter((method) => row.shares?.includes(method)),
