@@ -26,6 +26,11 @@ export function WhoCanStart() {
         <div className="chips" role="group" aria-label="Needed by">
           {dates.map((days, index) => <button key={index} type="button" aria-pressed={index === choice} onClick={() => setChoice(index)}>{sayDay(today, days)}</button>)}
         </div>
+        {/* Up here, so nobody has to scroll to begin. */}
+        <p className="form-actions">
+          <Link href="/recruiter" className="primary">I am hiring</Link>
+          <Link href="/candidate" className="secondary">I am looking for a job</Link>
+        </p>
       </div>
       <div className="timeline">
         <TimelineScale today={today} />
@@ -37,10 +42,6 @@ export function WhoCanStart() {
       </div>
       <div className="who-can-foot">
         <p><strong role="status">{sayHowMany(PEOPLE.map(([, noticeDays]) => ({ noticeDays })), needed, date)}</strong> The thin line is notice they still have to serve. HireOrbit shows it at the start, so you do not find out at the end. These people are invented.</p>
-        <p className="form-actions">
-          <Link href="/recruiter" className="primary">I am hiring</Link>
-          <Link href="/candidate" className="secondary">I am looking for a job</Link>
-        </p>
       </div>
     </section>
   );
