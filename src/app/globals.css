@@ -142,12 +142,13 @@ textarea { padding: 0.8rem; font-size: 1rem; line-height: 1.45; resize: vertical
 .welcome { overflow: clip; }
 [data-returning] .welcome, .who-can[data-waiting] { visibility: hidden; }
 .who-can { display: grid; gap: 2.25rem; padding: clamp(2.25rem, 4.6vw, 4rem) var(--side) clamp(3.5rem, 6vw, 5.5rem); }
-.who-can-head, .who-can-foot { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.5rem 4rem; }
-.who-can h1 { flex: 1 1 32rem; min-width: 0; font-size: clamp(2.6rem, 5.6vw, 5rem); letter-spacing: -0.045em; line-height: 1.02; }
-.who-can-foot { align-items: center; }
-.who-can-foot > p:first-child { flex: 1 1 24rem; max-width: 40rem; color: var(--quiet); font-size: 1.2rem; }
+.who-can-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: clamp(1.5rem, 2.2vw, 2rem) 4rem; }
+.who-can h1 { flex: 1 1 100%; min-width: 0; font-size: clamp(2.6rem, 5.6vw, 5rem); letter-spacing: -0.045em; line-height: 1.02; }
+/* Black is for the two ways in; the chosen date is marigold, like the people who can make it. */
+.who-can .chips button[aria-pressed="true"], .who-can .chips button[aria-pressed="true"]:hover { background: var(--gold); color: var(--ink); }
+.who-can-foot { max-width: 44rem; color: var(--quiet); font-size: 1.2rem; }
 .who-can-foot strong { color: var(--ink); }
-.who-can-foot :is(.primary, .secondary), .can-wait .primary { min-height: 3.4rem; padding-inline: 1.6rem; border-color: var(--ink); font-weight: 600; }
+.who-can-head :is(.primary, .secondary), .can-wait .primary { min-height: 3.4rem; padding-inline: 1.6rem; border-color: var(--ink); font-weight: 600; }
 .can-wait, .promise { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 2.5rem 5.5rem; padding: clamp(3.5rem, 7vw, 6.5rem) var(--side); }
 .can-wait { align-items: center; background: var(--gold); }
 .can-wait h2, .promise h2 { font-size: clamp(2.2rem, 4vw, 3.6rem); font-weight: 500; letter-spacing: -0.04em; line-height: 1.04; }
@@ -501,7 +502,7 @@ body:has(.welcome, .split, .desk) .help-button { position: absolute; }
   .who-can .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .who-can .chips button { padding-inline: 0.25rem; font-size: 1rem; }
   .match .person { margin-inline: calc(-1 * clamp(1.25rem, 3.4vw, 3rem)); }
-  .who-can-foot .form-actions, .who-can-foot .form-actions a { width: 100%; }
+  .who-can-head .form-actions, .who-can-head .form-actions a { width: 100%; }
   .needed { max-width: none; }
   .pool-actions { column-gap: 0.75rem; }
   .pool-actions > :is(.ai-button, .upload) { flex: 1 0 auto; }
