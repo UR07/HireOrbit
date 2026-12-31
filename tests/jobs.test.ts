@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAMPLE_JOBS } from "@/data/sample-jobs";
-import { blocksOf, factLine, factsOf, jobPosting, openJob, openJobs, searchJobs, type PublicJob } from "@/lib/jobs";
+import { blocksOf, canWait, factLine, factsOf, jobPosting, openJob, openJobs, sayWait, searchJobs, type PublicJob } from "@/lib/jobs";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const job = (change: Partial<PublicJob> = {}): PublicJob => ({ id: ID, title: "QA Automation Engineer", text: SAMPLE_JOBS[0].text, company: "Tidepay", website: "tidepay.example", forClient: false, postedAt: "2026-12-30T00:00:00Z", openUntil: "2027-02-28T00:00:00Z", ...change });
@@ -74,5 +74,17 @@ describe("the data for Google", () => {
     expect(jobPosting(job({ text: "Fully remote" }))).toMatchObject({ jobLocationType: "TELECOMMUTE" });
     expect(jobPosting(job({ text: "Pune or remote" }))).not.toHaveProperty("jobLocationType");
     expect(jobPosting(job({ text: "Selenium" }))).toBeUndefined();
+  });
+});
+
+describe("how long a job can wait", () => {
+  it.each([
+    ["Notice up to 60 days", 60, "Can wait 60 days"],
+    ["Notice period: 2 months", 60, "Can wait 60 days"],
+    ["Immediate joiners only", 0, "Needs someone at once"],
+    ["Pune, 1 to 3 years", undefined, undefined],
+  ])("%s", (text, days, said) => {
+    expect(canWait({ text })).toBe(days);
+    expect(sayWait({ text })).toBe(said);
   });
 });

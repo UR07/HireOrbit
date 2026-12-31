@@ -1,5 +1,5 @@
 import { findFeeRequest } from "@/lib/accounts/recruiter-checks";
-import { parseJob } from "@/lib/matching/parse-job";
+import { parseJob, readNotice, wantsAtOnce } from "@/lib/matching/parse-job";
 import { withoutContact } from "@/lib/matching/without-contact";
 
 export type PublicJob = {
@@ -18,7 +18,7 @@ export const SITE = "https://hireorbit.space";
 
 const NO_SUCH_FUNCTION = "PGRST202";
 
-/** Runs on the server without anyone's session, so it only ever sees what a visitor may see. */
+/** Runs without anyone's session, so it only ever sees what a visitor may see. */
 async function ask<T>(name: string, args: Record<string, unknown>): Promise<T | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -66,6 +66,14 @@ export function factsOf({ title, text }: Pick<PublicJob, "title" | "text">): Job
 export function factLine(job: PublicJob): string {
   const { city, remote, experience, salary } = factsOf(job);
   return [[city, remote && (city ? "remote" : "Remote")].filter(Boolean).join(" or "), experience, salary].filter(Boolean).join(" · ");
+}
+
+/** How many days this job can wait for someone. Undefined when it does not say. */
+export const canWait = ({ text }: Pick<PublicJob, "text">) => (wantsAtOnce(text) ? 0 : readNotice(text));
+
+export function sayWait(job: Pick<PublicJob, "text">): string | undefined {
+  const days = canWait(job);
+  return days === undefined ? undefined : days === 0 ? "Needs someone at once" : `Can wait ${days} days`;
 }
 
 export type Block = { heading: string } | { lines: string[] };

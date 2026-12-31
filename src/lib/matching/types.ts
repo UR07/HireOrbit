@@ -1,4 +1,4 @@
-import type { Aura } from "@/lib/aura";
+import type { WorkStyle } from "@/lib/work-style";
 
 export type Family =
   | "testing"
@@ -59,7 +59,7 @@ export type Candidate = {
   interestedIn?: string[];
   fileName?: string;
   /** How they like to work. Shown to recruiters and never scored. */
-  aura?: Aura;
+  aura?: WorkStyle;
 };
 
 /**

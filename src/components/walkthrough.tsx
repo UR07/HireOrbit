@@ -8,11 +8,11 @@ const STEPS = {
     ["Sign in with LinkedIn", "Or use a code sent to your company email. Add your company website and a GSTIN, CIN or LinkedIn company page."],
     ["A person checks you", "A reviewer compares your profile with the company. Until then you can try everything on sample people."],
     ["Choose a role or paste your job", "Type a role or a skill, pick one of the suggestions, or paste your own description. HireOrbit reads the skills, years, city and salary, and you correct anything it got wrong."],
-    ["See who fits, and why", "Every person gets a score out of 100, with the lines from their profile that earned it."],
+    ["See who fits, and when", "People are listed by fit, on a timeline of when each one can start. Open a name to read what is met, what is missing and how the score was worked out."],
     ["Contact them in one click", "LinkedIn, Gmail or a phone call, depending on what the person chose to share."],
   ],
   Candidate: [
-    ["Choose your light", "Drag it to where you feel like yourself, and pick three words people use for you. Recruiters see them, and they never change your score."],
+    ["Say when you could start", "Pick your days of notice and see the date. Recruiters see it beside your name, and you can change it any time."],
     ["Sign in", "Use Google, LinkedIn or a code sent to your email. It is free."],
     ["Add your resume", "It is read in your browser and fills in your profile. The file itself is not kept."],
     ["Choose what to share", "Decide whether recruiters can use your LinkedIn, email, phone or WhatsApp."],
@@ -40,7 +40,7 @@ export function Walkthrough() {
   return (
     <>
       <Choice label="Show the steps for" options={["Recruiter", "Candidate"]} value={side} onChange={setSide} />
-      <ol className={`walk walk-${side.toLowerCase()}`} key={side}>
+      <ol className="walk" key={side}>
         {STEPS[side].map(([title, text]) => <li key={title}><h2>{title}</h2><p>{text}</p></li>)}
       </ol>
       <section className="score-mix">

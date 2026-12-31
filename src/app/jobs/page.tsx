@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { factLine, formatDay, openJobs, searchJobs } from "@/lib/jobs";
+import { factLine, formatDay, openJobs, sayWait, searchJobs } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "Open jobs | HireOrbit",
@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   return (
     <>
       <SiteHeader canSwitch />
-      <main className="form-page for-candidates">
+      <main className="form-page">
         <h1>Open jobs</h1>
         <p className="lead">Every company here was checked by a person. Nobody may ask you for a fee.</p>
         {all.length > 0 && (
@@ -32,10 +32,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
             {query && <p className="hint spaced" role="status">{jobs.length} {jobs.length === 1 ? "job" : "jobs"} for “{query}”. <Link href="/jobs">Show all jobs</Link></p>}
             <ul className="job-list">
               {jobs.map((job) => (
-                <li key={job.id} className="match">
+                <li key={job.id}>
                   <h2><Link href={`/jobs/${job.id}`}>{job.title}</Link></h2>
                   <p>{job.company}{job.forClient && ", for a client"}</p>
                   <p className="facts">{[factLine(job), `Posted ${formatDay(job.postedAt)}`].filter(Boolean).join(" · ")}</p>
+                  {sayWait(job) && <p className="tag">{sayWait(job)}</p>}
                 </li>
               ))}
             </ul>

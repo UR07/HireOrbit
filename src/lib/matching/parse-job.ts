@@ -46,8 +46,11 @@ function readSalary(text: string): number | undefined {
   return lpa ? Number(lpa[2] ?? lpa[1]) : undefined;
 }
 
+const AT_ONCE = /\bimmediate(?:ly)?\s+(?:joiners?|joining|available)|\bavailable immediately|notice period\W{0,3}immediate/i;
+export const wantsAtOnce = (text: string) => AT_ONCE.test(text);
+
 export function readNotice(text: string): number | undefined {
-  if (/\bimmediate(?:ly)?\s+(?:joiners?|joining|available)|\bavailable immediately|notice period\W{0,3}immediate/i.test(text)) return 15;
+  if (wantsAtOnce(text)) return 15;
   const before = text.match(/notice(?:\s+period)?[^\n\d]{0,30}(\d{1,3})\s*(days?|months?)/i);
   const after = text.match(/(\d{1,3})\s*(days?|months?)['’]?\s+notice/i);
   const match = before ?? after;

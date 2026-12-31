@@ -10,13 +10,16 @@ import { findTitle, parseJob } from "@/lib/matching/parse-job";
 import { rankCandidates } from "@/lib/matching/rank";
 import type { Candidate, ContactMethod, JobRequirements, Track } from "@/lib/matching/types";
 import type { RoleSuggestion } from "@/lib/roles";
+import { inTime, sayDay, sayHowMany, spanFor, USUAL_WAIT } from "@/lib/start-date";
 import { parseResume } from "@/lib/resume/parse-resume";
 import { readResumeFile, ResumeFileError } from "@/lib/resume/read-file";
 import { useAction, type JobPost } from "./account-store";
 import { SparkMark } from "./marks";
-import { MatchCard } from "./match-card";
+import { MatchDetails, shortFit } from "./match-details";
 import { RoleField } from "./role-field";
 import { Requirements } from "./requirements";
+import { StartBar, TimelineScale } from "./timeline";
+import { useToday, useWide, WIDE } from "./use-browser";
 
 const WEAK_SCORE = 40;
 const FIRST_SHOWN = 8;
@@ -30,7 +33,7 @@ function mostlyOurs(text: string, filled: string) {
 
 /** The first use downloads the model, so it waits for a click on phones and when the browser is set to save data. */
 const startWithAi = () =>
-  window.matchMedia("(min-width: 60rem)").matches && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  window.matchMedia(WIDE).matches && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 
 function aiNote({ status, progress }: MeaningState): string {
   if (status === "ready") return "Ranked with AI, which compares what the work means and not only the words.";
@@ -77,10 +80,19 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
   const [chosenTrack, setChosenTrack] = useState<Track>("experienced");
   const [onlyInterested, setOnlyInterested] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  /** The job form is open until there is a posted job to look at. */
+  const [editing, setEditing] = useState(jobs.length === 0);
+  /** The person whose details are open. */
+  const [chosen, setChosen] = useState<string>();
+  /** Undefined while the date follows what the job says about notice. */
+  const [pickedDay, setPickedDay] = useState<number>();
+  const [opened, setOpened] = useState<Record<string, Candidate["contact"]>>({});
   const [useAi, setUseAi] = useState(startWithAi);
   const { busy, problem: jobProblem, run } = useAction();
   const nextId = useRef(1);
   const peopleSection = useRef<HTMLElement>(null);
+  const today = useToday() ?? new Date();
+  const wide = useWide();
 
   const isPosted = (one: { title: string; text: string }) => jobs.find((post) => post.text === one.text && post.title === one.title);
   const posted = isPosted(read);
@@ -100,8 +112,18 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
   const shown = showAll ? results : results.slice(0, FIRST_SHOWN);
   const hidden = results.length - FIRST_SHOWN;
 
+  const span = spanFor(job.maxNoticeDays ?? 0);
+  const needed = Math.min(pickedDay ?? job.maxNoticeDays ?? USUAL_WAIT, span);
+  const neededBy = sayDay(today, needed);
+  // Beside the list there is always someone to look at. On a phone the details open under a name that was tapped.
+  const current = results.find(({ candidate }) => candidate.id === chosen) ?? (wide ? results[0] : undefined);
+
   const contactJob = posted ?? jobs[0];
-  const openContact = onOpenContact && contactJob && ((candidateId: string) => onOpenContact(candidateId, contactJob.id));
+  const openContact = onOpenContact && contactJob && (async (candidateId: string) => {
+    const details = await onOpenContact(candidateId, contactJob.id);
+    setOpened((all) => ({ ...all, [candidateId]: details }));
+    return details;
+  });
 
   function postJob() {
     const found = findFeeRequest(`${title}\n${text}`);
@@ -112,6 +134,7 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
       await onPost(name, text);
       setUnused(undefined);
       readJob(name, text);
+      setEditing(false);
       showPeople();
     });
   }
@@ -144,11 +167,31 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
     setRead({ title: newTitle, text: value });
     setJob(parseJob(value, newTitle));
     setShowAll(false);
+    setChosen(undefined);
+    setPickedDay(undefined);
+  }
+
+  function changeJob(next: JobRequirements) {
+    if (next.maxNoticeDays !== job.maxNoticeDays) setPickedDay(undefined);
+    setJob(next);
+  }
+
+  function openPosted(post: JobPost) {
+    setUnused(undefined);
+    setFilled(post.text);
+    readJob(post.title, post.text);
+    setEditing(false);
+    showPeople();
+  }
+
+  function choose(id: string) {
+    setChosen(!wide && id === chosen ? undefined : id);
+    if (wide) setEditing(false);
   }
 
   /** On a phone the results sit below the job, so bring them into view. */
   function showPeople() {
-    if (window.matchMedia("(max-width: 59.99rem)").matches) peopleSection.current?.scrollIntoView();
+    if (!wide) peopleSection.current?.scrollIntoView();
   }
 
   async function addFiles(files: File[]) {
@@ -171,61 +214,75 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
     setReading(false);
   }
 
+  const jobForm = (
+    <section className="job" id="job-form" aria-label="The job">
+      <div className="job-head">
+        <h2>The job</h2>
+        <button type="button" className="text-button" onClick={() => setEditing(false)}>Close</button>
+      </div>
+      <RoleField title={title} onChoose={chooseRole} />
+      {unused && <p className="replaced" role="status">{unused.note} <button type="button" className="text-button" onClick={() => { setFilled(unused.text); readJob(title, unused.text); setUnused(undefined); }}>{unused.action}</button></p>}
+      <label className="field-label" htmlFor="job-text">Job description</label>
+      <textarea id="job-text" value={text} onChange={(event) => editText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" aria-describedby="job-hint" />
+      <p id="job-hint" className="hint">Paste your own, or edit this one. Add your city and salary for closer matches.</p>
+      <div className="job-actions">
+        <button type="button" className="primary" onClick={postJob} disabled={busy || !text.trim() || isPosted({ title, text }) !== undefined}>
+          Post job
+        </button>
+      </div>
+      <p className="hint">A posted job gets a public page once your company is approved, for up to 60 days. Phone numbers and emails in it are hidden.</p>
+      {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
+      {feeRequest && (
+        <p className="field-problem" role="alert">This post mentions “{feeRequest}”. Jobs that ask candidates for money cannot be posted. Remove it, or say clearly that you never ask for one.</p>
+      )}
+      <Requirements job={job} onChange={changeJob} />
+    </section>
+  );
+
+  const personDetails = current && (
+    <MatchDetails key={current.candidate.id} result={current} jobTitle={job.title} today={today} needed={needed} openContact={openContact} opened={opened[current.candidate.id]} interested={interested.includes(current.candidate)} />
+  );
+
   return (
-    <main className="layout">
-      <section className="job" aria-label="The job">
-        <RoleField title={title} onChoose={chooseRole} />
-        {unused && <p className="replaced" role="status">{unused.note} <button type="button" className="text-button" onClick={() => { setFilled(unused.text); readJob(title, unused.text); setUnused(undefined); }}>{unused.action}</button></p>}
-        <label className="field-label" htmlFor="job-text">Job description</label>
-        <textarea id="job-text" value={text} onChange={(event) => editText(event.target.value)} rows={11} maxLength={20000} placeholder="Paste the job description here" aria-describedby="job-hint" />
-        <p id="job-hint" className="hint">Paste your own, or edit this one. Add your city and salary for closer matches.</p>
-        <div className="job-actions">
-          <button type="button" className="primary" onClick={postJob} disabled={busy || !text.trim() || isPosted({ title, text }) !== undefined}>
-            Post job
-          </button>
-        </div>
-        <p className="hint">A posted job gets a public page once your company is approved, for up to 60 days. Phone numbers and emails in it are hidden.</p>
-        {jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
-        {feeRequest && (
-          <p className="field-problem" role="alert">This post mentions “{feeRequest}”. Jobs that ask candidates for money cannot be posted. Remove it, or say clearly that you never ask for one.</p>
-        )}
-        {jobs.length > 0 && (
-          <div className="posted">
-            <h2>Your posted jobs</h2>
-            <ul>
+    <main className="desk">
+      <div className="desk-main">
+        <div className="posted">
+          {jobs.length > 0 && (
+            <ul aria-label="Your posted jobs">
               {jobs.map((post) => (
-                <li key={post.id}>
-                  <button type="button" className="text-button" aria-current={post === posted} onClick={() => { setUnused(undefined); setFilled(post.text); readJob(post.title, post.text); showPeople(); }}>{post.title}</button>
+                <li key={post.id} data-current={post === posted}>
+                  <button type="button" aria-current={post === posted} onClick={() => openPosted(post)}>{post.title}</button>
                   <button type="button" className="remove" aria-label={`Close ${post.title}`} disabled={busy} onClick={() => run(() => onClose(post.id))}>×</button>
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-        <Requirements job={job} onChange={setJob} />
-      </section>
+          )}
+          {!editing && <button type="button" className="secondary" aria-expanded={false} aria-controls="job-form" onClick={() => setEditing(true)}>{jobs.length > 0 ? "Change or add a job" : "Change the job"}</button>}
+          {!editing && jobProblem && <p className="field-problem" role="alert">{jobProblem}</p>}
+        </div>
 
-      <section className="people" ref={peopleSection} aria-label="Matching people">
-        <div className="pool">
-          <div>
-            <h2>{job.title || "Untitled job"}</h2>
-            <p>{posted ? "Posted" : "Not posted yet"}, {people.length} {people.length === 1 ? "person" : "people"} compared{interested.length > 0 && `, ${interested.length} interested in this job`}</p>
-            {live && posted && <p><Link href={`/jobs/${posted.id}`} target="_blank">See the public page</Link></p>}
+        {!wide && editing && jobForm}
+
+        <section className="people" ref={peopleSection} aria-label="Matching people">
+          <div className="people-head">
+            <div>
+              <h1>{job.title || "Untitled job"}{job.location && !job.remote && `, ${job.location}`}</h1>
+              {results.length > 0 && <p className="lead" role="status">{sayHowMany(results.slice(0, FIRST_SHOWN).map(({ candidate }) => candidate.noticeDays), needed, neededBy)}</p>}
+              <p className="hint">
+                {posted ? "Posted" : "Not posted yet"}, {people.length} {people.length === 1 ? "person" : "people"} compared{interested.length > 0 && `, ${interested.length} interested in this job`}
+                {live && posted && <>. <Link href={`/jobs/${posted.id}`} target="_blank">See the public page</Link></>}
+              </p>
+            </div>
+            <div className="needed">
+              <label htmlFor="needed">Needed by <strong>{neededBy}</strong></label>
+              <input id="needed" type="range" min={0} max={span} value={needed} aria-valuetext={neededBy} onChange={(event) => setPickedDay(Number(event.target.value))} />
+            </div>
           </div>
+
           <div className="pool-actions">
             <button type="button" className="ai-button" aria-pressed={useAi && meaning.status !== "failed"} disabled={meaning.status === "failed"} onClick={() => setUseAi(!useAi)}>
               <SparkMark /> AI match <span className="ai-state" aria-hidden="true">{aiState(meaning)}</span>
             </button>
-            {interested.length > 0 && (
-              <label className="check">
-                <input type="checkbox" checked={onlyThem} onChange={(event) => setOnlyInterested(event.target.checked)} />
-                Only interested people
-              </label>
-            )}
-            <label className="check">
-              <input type="checkbox" checked={includeSamples && !onlyThem} disabled={onlyThem} onChange={(event) => setIncludeSamples(event.target.checked)} />
-              Include sample people
-            </label>
             <label className="upload">
               <input
                 type="file"
@@ -240,64 +297,91 @@ export function Workspace({ jobs, people: joined, onPost, onClose, live = false,
               />
               <span>{reading ? "Reading resumes…" : "Add resumes"}</span>
             </label>
-          </div>
-        </div>
-
-        <p className="ai-note" role="status">{aiNote(meaning)}</p>
-
-        {uploads.length > 0 && (
-          <p className="uploads">
-            {uploads.length} {uploads.length === 1 ? "resume" : "resumes"} added{" "}
-            <button type="button" className="text-button" onClick={() => setUploads([])}>Remove added resumes</button>
-          </p>
-        )}
-        {problems.length > 0 && (
-          <ul className="problems" role="alert">
-            {problems.map(({ fileName, message }, index) => <li key={index}><strong>{fileName}</strong> {message}</li>)}
-          </ul>
-        )}
-
-        <div className="tracks" role="group" aria-label="Experience level">
-          {(["experienced", "fresher"] as const).map((option) => (
-            <button key={option} type="button" aria-pressed={track === option} disabled={shortlist[option].length === 0} onClick={() => { setChosenTrack(option); setShowAll(false); }}>
-              {option === "experienced" ? "Experienced" : "Freshers"} <span>{shortlist[option].length}</span>
-            </button>
-          ))}
-        </div>
-
-        {results.length === 0 ? (
-          <div className="empty">
-            <h3>{people.length ? "Nobody fits these requirements" : "No people to compare yet"}</h3>
-            <p>{people.length ? "Loosen a limit or change an essential skill to see more people." : "Add resumes, or include the sample people."}</p>
-          </div>
-        ) : (
-          <>
-            {strong === 0 && <p className="notice">No strong matches. The closest people are below.</p>}
-            <ol className="matches">
-              {shown.map((result, index) => (
-                <Fragment key={result.candidate.id}>
-                  {index > 0 && index === strong && <li className="weaker">Weaker matches</li>}
-                  <MatchCard result={result} rank={index + 1} jobTitle={job.title} openContact={openContact} interested={interested.includes(result.candidate)} />
-                </Fragment>
-              ))}
-            </ol>
-            {hidden > 0 && (
-              <button type="button" className="secondary rest" onClick={() => setShowAll(!showAll)}>
-                {showAll ? `Show only the first ${FIRST_SHOWN}` : `Show the rest of the matches (${hidden})`}
-              </button>
+            <label className="check">
+              <input type="checkbox" checked={includeSamples && !onlyThem} disabled={onlyThem} onChange={(event) => setIncludeSamples(event.target.checked)} />
+              Include sample people
+            </label>
+            {interested.length > 0 && (
+              <label className="check">
+                <input type="checkbox" checked={onlyThem} onChange={(event) => setOnlyInterested(event.target.checked)} />
+                Only interested people
+              </label>
             )}
-          </>
-        )}
+          </div>
+          <p className="hint" role="status">{aiNote(meaning)}</p>
 
-        {shortlist.excluded.length > 0 && (
-          <details className="excluded">
-            <summary>{shortlist.excluded.length} {shortlist.excluded.length === 1 ? "person" : "people"} left out by your limits</summary>
-            <ul>
-              {shortlist.excluded.map(({ candidate, reasons }) => <li key={candidate.id}><strong>{candidate.name}</strong> {reasons.join(". ")}</li>)}
+          {uploads.length > 0 && (
+            <p className="uploads">
+              {uploads.length} {uploads.length === 1 ? "resume" : "resumes"} added{" "}
+              <button type="button" className="text-button" onClick={() => setUploads([])}>Remove added resumes</button>
+            </p>
+          )}
+          {problems.length > 0 && (
+            <ul className="problems" role="alert">
+              {problems.map(({ fileName, message }, index) => <li key={index}><strong>{fileName}</strong> {message}</li>)}
             </ul>
-          </details>
-        )}
-      </section>
+          )}
+
+          <div className="tracks" role="group" aria-label="Experience level">
+            {(["experienced", "fresher"] as const).map((option) => (
+              <button key={option} type="button" aria-pressed={track === option} disabled={shortlist[option].length === 0} onClick={() => { setChosenTrack(option); setShowAll(false); setChosen(undefined); }}>
+                {option === "experienced" ? "Experienced" : "Freshers"} <span>{shortlist[option].length}</span>
+              </button>
+            ))}
+          </div>
+
+          {results.length === 0 ? (
+            <div className="empty">
+              <h2>{people.length ? "Nobody fits these requirements" : "No people to compare yet"}</h2>
+              <p>{people.length ? "Loosen a limit or change an essential skill to see more people." : "Add resumes, or include the sample people."}</p>
+            </div>
+          ) : (
+            <>
+              {strong === 0 && <p className="notice">No strong matches. The closest people are below.</p>}
+              <div className="timeline">
+                <TimelineScale today={today} span={span} />
+                <ol className="matches">
+                  {shown.map((result, index) => {
+                    const { candidate } = result;
+                    const open = result === current;
+                    return (
+                      <Fragment key={candidate.id}>
+                        {index > 0 && index === strong && <li className="weaker">Weaker matches</li>}
+                        <li className="match">
+                          <button type="button" className="row" data-fits={inTime(candidate.noticeDays, needed)} aria-pressed={wide ? open : undefined} aria-expanded={wide ? undefined : open} onClick={() => choose(candidate.id)}>
+                            <span className="row-name"><strong>{candidate.name}</strong> <span>{shortFit(result)}</span>{interested.includes(candidate) && <> <span className="tag">Interested</span></>}</span>
+                            <StartBar today={today} notice={candidate.noticeDays} needed={needed} span={span} />
+                          </button>
+                          {!wide && open && personDetails}
+                        </li>
+                      </Fragment>
+                    );
+                  })}
+                </ol>
+              </div>
+              <p className="rest">
+                {hidden > 0 && (
+                  <button type="button" className="secondary" onClick={() => setShowAll(!showAll)}>
+                    {showAll ? `Show only the first ${FIRST_SHOWN}` : `Show the other ${hidden} ${hidden === 1 ? "person" : "people"}`}
+                  </button>
+                )}
+                <span>In order of fit, closest first. The date does not change the order.</span>
+              </p>
+            </>
+          )}
+
+          {shortlist.excluded.length > 0 && (
+            <details className="excluded">
+              <summary>{shortlist.excluded.length} {shortlist.excluded.length === 1 ? "person" : "people"} left out by your limits</summary>
+              <ul>
+                {shortlist.excluded.map(({ candidate, reasons }) => <li key={candidate.id}><strong>{candidate.name}</strong> {reasons.join(". ")}</li>)}
+              </ul>
+            </details>
+          )}
+        </section>
+      </div>
+
+      {wide && (editing || personDetails) && <aside className="desk-side">{editing ? jobForm : personDetails}</aside>}
     </main>
   );
 }

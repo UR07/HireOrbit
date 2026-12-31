@@ -1,4 +1,4 @@
-import { readAura } from "@/lib/aura";
+import { readWorkStyle } from "@/lib/work-style";
 import type { Candidate, Project, Role } from "@/lib/matching/types";
 
 /** Every person, company and college here is invented. Contact details cannot reach anyone. */
@@ -265,7 +265,7 @@ const AURAS: Record<string, [x: number, y: number, words: string]> = {
 
 function auraOf(id: string) {
   const [x, y, words] = AURAS[id];
-  return readAura({ light: { x, y }, words: words.split(" ") });
+  return readWorkStyle({ light: { x, y }, words: words.split(" ") });
 }
 
 export const SAMPLE_CANDIDATES: Candidate[] = drafts.map(({ course, shares, certificates = [], projects = [], ...rest }) => ({

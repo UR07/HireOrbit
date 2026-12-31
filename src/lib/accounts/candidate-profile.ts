@@ -1,6 +1,7 @@
-import { readAura, type Aura } from "@/lib/aura";
 import type { Candidate, ContactMethod, Role } from "@/lib/matching/types";
 import { withoutContact } from "@/lib/matching/without-contact";
+import { LONGEST_NOTICE, readDays } from "@/lib/start-date";
+import { readWorkStyle, type WorkStyle } from "@/lib/work-style";
 import { linkedinProfile } from "./linkedin";
 import { emailDomain } from "./recruiter-checks";
 
@@ -17,7 +18,7 @@ export type CandidateDetails = {
   /** Which contact details approved recruiters may see. */
   shares: Record<ContactMethod, boolean>;
   agreed: boolean;
-  aura: Aura;
+  aura: WorkStyle;
 };
 
 export type CandidateProblems = Partial<Record<keyof CandidateDetails, string>>;
@@ -51,7 +52,7 @@ export function checkCandidate(details: CandidateDetails): CandidateProblems {
   if ((details.phone.trim() || details.shares.phone || details.shares.whatsapp) && (digits.length < 10 || digits.length > 15)) problems.phone = "Enter a phone number with at least 10 digits.";
   if ((details.linkedin.trim() || details.shares.linkedin) && !linkedinProfile(details.linkedin)) problems.linkedin = "Enter your profile link, such as linkedin.com/in/name.";
   if (details.yearsExperience.trim() === "" || !isAmount(details.yearsExperience)) problems.yearsExperience = "Enter your years of paid work. Use 0 if you are a fresher.";
-  if (!isAmount(details.noticeDays)) problems.noticeDays = "Enter a number of days.";
+  if (details.noticeDays.trim() && readDays(details.noticeDays) === undefined) problems.noticeDays = `Enter whole days, from 0 to ${LONGEST_NOTICE}.`;
   if (!isAmount(details.expectedSalaryLpa)) problems.expectedSalaryLpa = "Enter a number in lakhs a year.";
   if (!Object.values(details.shares).some(Boolean)) problems.shares = "Choose at least one way for recruiters to reach you.";
   if (!details.agreed) problems.agreed = "Agree to this before your profile can be shown.";
@@ -118,7 +119,7 @@ export function fromStored(row: { id: string; name: string; shares?: string[]; i
     certificates: texts(profile.certificates),
     expectedSalaryLpa: number(profile.expectedSalaryLpa),
     noticeDays: number(profile.noticeDays),
-    aura: readAura(profile.aura),
+    aura: readWorkStyle(profile.aura),
     contact: {},
     interestedIn: texts(row.interestedIn),
     shares: CONTACT_METHODS.filter((method) => row.shares?.includes(method)),

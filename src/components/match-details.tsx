@@ -1,14 +1,25 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { callLink, gmailLink, whatsappLink, writeOutreach } from "@/lib/accounts/contact-links";
-import { describeFor } from "@/lib/aura";
 import { getSkill, locateSkill } from "@/lib/matching/skills";
+import { inTime, sayGap, sayStart } from "@/lib/start-date";
+import { describeFor } from "@/lib/work-style";
 import { useAction } from "./account-store";
-import { Overlap } from "./light";
 import { GmailMark, LinkedInMark, PhoneMark, WhatsAppMark } from "./marks";
 import type { Candidate, ContactMethod, MatchResult, SkillMatch } from "@/lib/matching/types";
 
 type OpenContact = (candidateId: string) => Promise<Candidate["contact"]>;
-type Props = { result: MatchResult; rank: number; jobTitle: string; openContact?: OpenContact; /** They answered this job themselves. */ interested?: boolean };
+type Props = {
+  result: MatchResult;
+  jobTitle: string;
+  today: Date;
+  /** The day the job needs someone, counted from today. */
+  needed: number;
+  openContact?: OpenContact;
+  /** The contact details this recruiter already opened. */
+  opened?: Candidate["contact"];
+  /** They answered this job themselves. */
+  interested?: boolean;
+};
 
 /** A line from the profile, with every skill it proves marked. */
 function Proof({ line, ids }: { line: string; ids: string[] }) {
@@ -39,13 +50,12 @@ const METHOD_LABELS: Record<ContactMethod, ReactNode> = {
   whatsapp: <><WhatsAppMark /> WhatsApp</>,
 };
 
-/** LinkedIn, Gmail and Call. WhatsApp appears only when it is the one way to use the number. */
-const METHODS: ContactMethod[] = ["linkedin", "email", "phone", "whatsapp"];
+/** Call, LinkedIn and Gmail. WhatsApp appears only when it is the one way to use the number. */
+const METHODS: ContactMethod[] = ["phone", "linkedin", "email", "whatsapp"];
 
-type ContactProps = { candidate: Candidate; jobTitle: string; proven: string[]; openContact?: OpenContact };
+type ContactProps = Pick<Props, "jobTitle" | "openContact" | "opened"> & { candidate: Candidate; proven: string[] };
 
-function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
-  const [opened, setOpened] = useState<Candidate["contact"]>();
+function Contact({ candidate, jobTitle, proven, openContact, opened }: ContactProps) {
   const { busy, problem, run } = useAction();
   const contact = opened ?? candidate.contact;
   const { linkedin, email, phone, whatsapp } = contact;
@@ -72,7 +82,6 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
         const link = linkFor(method, details);
         if (tab && link) tab.location.replace(link);
         else tab?.close();
-        setOpened(details);
         if (method === "phone" && link) window.location.href = link;
       } catch (error) {
         tab?.close();
@@ -95,73 +104,87 @@ function Contact({ candidate, jobTitle, proven, openContact }: ContactProps) {
 
   return (
     <div className="contact">
+      {phone && <a href={callLink(phone)}>{METHOD_LABELS.phone} {phone}</a>}
       {linkedin && <a href={linkedin} target="_blank" rel="noreferrer">{METHOD_LABELS.linkedin}</a>}
       {email && <a href={gmailLink(outreach)} target="_blank" rel="noreferrer">{METHOD_LABELS.email}</a>}
-      {phone && <a href={callLink(phone)}>{METHOD_LABELS.phone} {phone}</a>}
       {whatsapp && !phone && <a href={whatsappLink(whatsapp, outreach.body)} target="_blank" rel="noreferrer">{METHOD_LABELS.whatsapp}</a>}
     </div>
   );
 }
 
-const SHOWN_SKILLS = 6;
+const STATUS: Record<SkillMatch["status"], string> = { shown: "Yes", listed: "Listed", related: "Similar work", missing: "Not shown" };
 
-export function MatchCard({ result, rank, jobTitle, openContact, interested }: Props) {
+const mustsOf = ({ skills }: MatchResult) => skills.filter(({ need }) => need === "must");
+
+/** The few words under a name in the list. */
+export function shortFit(result: MatchResult): string {
+  const must = mustsOf(result);
+  if (must.length === 0) return `${result.score} of 100`;
+  return `${must.filter(({ status }) => status === "shown" || status === "listed").length} of ${must.length} ${must.length === 1 ? "need" : "needs"}`;
+}
+
+/** Everything about one person: when they can start, what is met, how to reach them, and why this score. */
+export function MatchDetails({ result, jobTitle, today, needed, openContact, opened, interested }: Props) {
   const { candidate, parts, score, skills, similarLine } = result;
+  const { noticeDays: notice } = candidate;
   const name = (id: string) => getSkill(id).name;
-  const has = skills.filter(({ status }) => status === "shown" || status === "listed");
-  const must = skills.filter(({ need }) => need === "must");
-  const missing = must.filter(({ status }) => status === "missing");
-  const close = must.filter(({ status }) => status === "related");
+  const firstName = candidate.name.split(" ")[0];
+  const must = mustsOf(result);
+  const extra = skills.filter(({ need, status }) => need === "nice" && status !== "missing");
   const [best, ...more] = proofLines(skills);
   const latest = candidate.roles[0];
   const facts = [
     candidate.yearsExperience >= 1 ? `${candidate.yearsExperience} ${candidate.yearsExperience === 1 ? "year" : "years"}` : "Fresher",
     candidate.location,
-    candidate.expectedSalaryLpa !== undefined && `${candidate.expectedSalaryLpa} LPA`,
-    candidate.noticeDays !== undefined && (candidate.noticeDays === 0 ? "Can join now" : `${candidate.noticeDays} days notice`),
-    candidate.source === "sample" && "Sample person",
-    candidate.source === "upload" && candidate.fileName,
+    candidate.expectedSalaryLpa !== undefined && `Expects ${candidate.expectedSalaryLpa} LPA`,
   ].filter(Boolean);
+  const from = candidate.source === "sample" ? "Sample person" : candidate.source === "upload" ? candidate.fileName : undefined;
   const feels = candidate.aura && describeFor(candidate.aura);
   const proven = skills.filter(({ status }) => status === "shown").slice(0, 2).map(({ id }) => name(id));
 
   return (
-    <li className="match">
-      <div className="match-head">
-        <div className="who">
-          <h3><span className="rank" aria-label={`Rank ${rank}`}>{rank}</span> {candidate.name}</h3>
-          <p>{[latest?.title ?? candidate.courses[0]?.name, latest?.company].filter(Boolean).join(", ")}</p>
-          {interested && <p className="interested">Interested in this job</p>}
-          <p className="facts">{facts.join(" · ")}</p>
-        </div>
-        <p className="score"><Overlap score={score} light={candidate.aura?.light} /><span><strong>{score}</strong> of 100</span></p>
+    <article className="person" aria-label={candidate.name}>
+      <div className="when" data-fits={inTime(notice, needed)}>
+        {notice === undefined ? (
+          <><p>Can start</p><p className="when-date">Not said</p><p>Ask {firstName} before you plan a date</p></>
+        ) : (
+          <><p>Can start</p><p className="when-date">{sayStart(today, notice)}</p><p>{sayGap(notice, needed)}</p></>
+        )}
       </div>
+      <div className="person-body">
+        <div>
+          <h2>{candidate.name}</h2>
+          <p className="quiet">{[latest?.title ?? candidate.courses[0]?.name, latest?.company].filter(Boolean).join(", ")}</p>
+          <p className="quiet">{facts.join(" · ")}</p>
+          {from && <p className="quiet">{from}</p>}
+          {interested && <p className="tag">Interested in this job</p>}
+        </div>
+        {best && <p className="proof"><Proof {...best} /></p>}
+        {!best && similarLine && <p className="proof">Similar work: <q>{similarLine}</q></p>}
+        {must.length > 0 && (
+          <ul className="needs" aria-label="What the job needs">
+            {must.map(({ id, status }) => <li key={id} data-met={status === "shown" || status === "listed"}><span>{name(id)}</span><span>{STATUS[status]}</span></li>)}
+          </ul>
+        )}
+        {extra.length > 0 && <p>Also has {extra.slice(0, 4).map(({ id }) => name(id)).join(", ")}{extra.length > 4 && ` and ${extra.length - 4} more`}.</p>}
+        {feels && <p>{feels}</p>}
 
-      {must.length > 0 && <p className="fit">Has <strong>{must.length - missing.length - close.length} of {must.length}</strong> must have skills{close.length > 0 && `, and similar experience for ${close.length} more`}</p>}
-      <ul className="skills">
-        {has.slice(0, SHOWN_SKILLS).map(({ id }) => <li key={id}>{name(id)}</li>)}
-        {has.length > SHOWN_SKILLS && <li className="more">{has.length - SHOWN_SKILLS} more</li>}
-      </ul>
-      {missing.length > 0 && <p className="lacks">Not named in the profile: {missing.slice(0, 3).map(({ id }) => name(id)).join(", ")}{missing.length > 3 && ` and ${missing.length - 3} more`}</p>}
-      {feels && <p className="feels">{feels}</p>}
-      {best && <p className="proof"><Proof {...best} /></p>}
-      {!best && similarLine && <p className="proof">Similar work: <q>{similarLine}</q></p>}
+        <Contact candidate={candidate} jobTitle={jobTitle} proven={proven} openContact={openContact} opened={opened} />
 
-      <Contact candidate={candidate} jobTitle={jobTitle} proven={proven} openContact={openContact} />
-
-      <details>
-        <summary>Why this score</summary>
-        <ul className="parts">
-          {parts.map(({ key, label, weight, value, note, unknown }) => (
-            <li key={key}>
-              <strong>{label}</strong><span>{Math.round(weight * value)} of {weight}</span>
-              <i aria-hidden="true"><b style={{ width: `${value * 100}%` }} /></i>
-              <p>{note}{unknown && ". Half credit where unknown."}</p>
-            </li>
-          ))}
-        </ul>
-        {more.length > 0 && <ul className="proofs" aria-label="More from the profile">{more.slice(0, 3).map((proof) => <li key={proof.line}><Proof {...proof} /></li>)}</ul>}
-      </details>
-    </li>
+        <details>
+          <summary>Why this score, {score} of 100</summary>
+          <ul className="parts">
+            {parts.map(({ key, label, weight, value, note, unknown }) => (
+              <li key={key}>
+                <strong>{label}</strong><span>{Math.round(weight * value)} of {weight}</span>
+                <i aria-hidden="true"><b style={{ width: `${value * 100}%` }} /></i>
+                <p>{note}{unknown && ". Half credit where unknown."}</p>
+              </li>
+            ))}
+          </ul>
+          {more.length > 0 && <ul className="proofs" aria-label="More from the profile">{more.slice(0, 3).map((proof) => <li key={proof.line}><Proof {...proof} /></li>)}</ul>}
+        </details>
+      </div>
+    </article>
   );
 }
