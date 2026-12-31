@@ -146,6 +146,8 @@ textarea { padding: 0.8rem; font-size: 1rem; line-height: 1.45; resize: vertical
 .who-can h1 { flex: 1 1 100%; min-width: 0; font-size: clamp(2.6rem, 5.6vw, 5rem); letter-spacing: -0.045em; line-height: 1.02; }
 /* Black is for the two ways in; the chosen date is marigold, like the people who can make it. */
 .who-can .chips button[aria-pressed="true"], .who-can .chips button[aria-pressed="true"]:hover { background: var(--gold); color: var(--ink); }
+/* Where the two do not fit on one line, the ways in come first. */
+@media (max-width: 63.99rem) { .who-can .chips { order: 1; } }
 .who-can-foot { max-width: 44rem; color: var(--quiet); font-size: 1.2rem; }
 .who-can-foot strong { color: var(--ink); }
 .who-can-head :is(.primary, .secondary), .can-wait .primary { min-height: 3.4rem; padding-inline: 1.6rem; border-color: var(--ink); font-weight: 600; }

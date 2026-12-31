@@ -23,14 +23,14 @@ export function WhoCanStart() {
     <section className="who-can" data-waiting={known ? undefined : ""}>
       <div className="who-can-head">
         <h1>Who can start by {date.replace(" ", "\u00a0")}?</h1>
+        <div className="chips" role="group" aria-label="Needed by">
+          {dates.map((days, index) => <button key={index} type="button" aria-pressed={index === choice} onClick={() => setChoice(index)}>{sayDay(today, days)}</button>)}
+        </div>
         {/* Up here, so nobody has to scroll to begin. */}
         <p className="form-actions">
           <Link href="/recruiter" className="primary">I am hiring</Link>
           <Link href="/candidate" className="secondary">I am looking for a job</Link>
         </p>
-        <div className="chips" role="group" aria-label="Needed by">
-          {dates.map((days, index) => <button key={index} type="button" aria-pressed={index === choice} onClick={() => setChoice(index)}>{sayDay(today, days)}</button>)}
-        </div>
       </div>
       <div className="timeline">
         <TimelineScale today={today} />
